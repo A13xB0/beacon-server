@@ -123,6 +123,45 @@ func (s *Store) ListPackets(ctx context.Context, payloadTypes, routeTypes []int1
 	return page, nil
 }
 
+// ListObserverPackets serves the packet list filtered to one observer (api.Reader).
+func (s *Store) ListObserverPackets(ctx context.Context, observerID uuid.UUID, payloadTypes, routeTypes []int16, scopes []string, since, until time.Time, cursor int64, pageCursor *api.PacketCursor, limit int32) (api.PacketPage, error) {
+	f, ok := newPacketFilter(payloadTypes, routeTypes, scopes, since, until, cursor, pageCursor, limit)
+	if !ok {
+		return api.PacketPage{Page: api.Page[api.PacketSummary]{Items: []api.PacketSummary{}}}, nil
+	}
+	rows, err := s.q.ListPacketsByObserver(ctx, sqlc.ListPacketsByObserverParams{
+		ObserverID: observerID, CursorTs: f.cursorTS, CursorHash: f.cursorHash, SinceTs: f.since, UntilTs: f.until,
+		PayloadTypes: f.payloadTypes, RouteTypes: f.routeTypes, ScopeNames: f.scopes, PageLimit: f.pageLimit,
+	})
+	if err != nil {
+		return api.PacketPage{}, err
+	}
+	hasMore := len(rows) > int(limit)
+	if hasMore {
+		rows = rows[:limit]
+	}
+	shared := make([]packetRow, len(rows))
+	for i, r := range rows {
+		shared[i] = packetRow{
+			PacketHash: r.PacketHash, PayloadType: r.PayloadType, Summary: r.Summary, RouteType: r.RouteType,
+			FirstHeardAt: r.FirstHeardAt, LastHeardAt: r.LastHeardAt, ScopeID: r.ScopeID, ScopeName: r.ScopeName,
+			ObservationCount: r.ObservationCount, LatestObserverID: r.LatestObserverID, LatestObserverName: r.LatestObserverName,
+			LatestObserverIata: r.LatestObserverIata, LatestObserverPathLengthByte: r.LatestObserverPathLengthByte,
+			LatestObserverHashSize: r.LatestObserverHashSize, LatestObserverHopCount: r.LatestObserverHopCount,
+			LatestObserverPathBytes: r.LatestObserverPathBytes, RawPayload: r.RawPayload, OriginPubkey: r.OriginPubkey,
+		}
+	}
+	page := api.PacketPage{Page: api.Page[api.PacketSummary]{Items: s.packetSummaries(ctx, shared), HasMore: hasMore}}
+	if hasMore && len(rows) > 0 {
+		last := rows[len(rows)-1]
+		ms := last.HeardAt.Time.UnixMilli()
+		next := api.PacketCursor{At: last.HeardAt.Time, Hash: last.PacketHash}.String()
+		page.NextCursor = &ms
+		page.NextPageCursor = &next
+	}
+	return page, nil
+}
+
 // listPacketRows runs the statement for f's filter shape and returns up to f.pageLimit rows in
 // (last_heard_at DESC, packet_hash DESC) order.
 func (s *Store) listPacketRows(ctx context.Context, f packetFilter) ([]packetRow, error) {

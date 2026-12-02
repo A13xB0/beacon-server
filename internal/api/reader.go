@@ -171,6 +171,11 @@ type Reader interface {
 	// pageCursor wins over cursor on the global path; the IATA path ignores it.
 	ListPackets(ctx context.Context, payloadTypes, routeTypes []int16, iatas []string, scopes []string, since, until time.Time, cursor int64, pageCursor *PacketCursor, limit int32) (PacketPage, error)
 
+	// ListObserverPackets lists the packets one observer heard, newest hearing first, paged by that
+	// hearing's (heard_at, packet_hash). since/until bound the hearing time. Each item's
+	// latestObserver is this observer's own hearing. Types and scopes filter as in ListPackets.
+	ListObserverPackets(ctx context.Context, observerID uuid.UUID, payloadTypes, routeTypes []int16, scopes []string, since, until time.Time, cursor int64, pageCursor *PacketCursor, limit int32) (PacketPage, error)
+
 	// SearchPacketsByHashPrefix lists packets whose hash is in [lo, hi) (nil hi is unbounded),
 	// newest last_heard_at first. Other filters behave as in ListPackets; iatas only
 	// restricts membership, the cursor stays on global last_heard_at.

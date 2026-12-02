@@ -16,6 +16,7 @@ import (
 // Unset fields return zero values. Use it for both validation tests
 // (leave all fields nil) and happy path tests (set only what you need).
 type stubReader struct {
+	listObserverPackets          func(context.Context, uuid.UUID, []int16, []int16, []string, time.Time, time.Time, int64, *api.PacketCursor, int32) (api.PacketPage, error)
 	brokerNames                  []string
 	listObserverDirectory        func(context.Context, api.ObserverDirectoryQuery) (*api.ObserverDirectory, error)
 	getStatsSeries               func(context.Context, time.Time, time.Time, []string) (*api.StatsSeries, error)
@@ -299,6 +300,13 @@ func (s stubReader) ListNodeObservations(ctx context.Context, nodeID uuid.UUID, 
 func (s stubReader) ListPackets(ctx context.Context, payloadTypes, routeTypes []int16, iatas []string, scopes []string, since, until time.Time, cursor int64, pageCursor *api.PacketCursor, limit int32) (api.PacketPage, error) {
 	if s.listPackets != nil {
 		return s.listPackets(ctx, payloadTypes, routeTypes, iatas, scopes, since, until, cursor, pageCursor, limit)
+	}
+	return api.PacketPage{}, nil
+}
+
+func (s stubReader) ListObserverPackets(ctx context.Context, observerID uuid.UUID, payloadTypes, routeTypes []int16, scopes []string, since, until time.Time, cursor int64, pageCursor *api.PacketCursor, limit int32) (api.PacketPage, error) {
+	if s.listObserverPackets != nil {
+		return s.listObserverPackets(ctx, observerID, payloadTypes, routeTypes, scopes, since, until, cursor, pageCursor, limit)
 	}
 	return api.PacketPage{}, nil
 }

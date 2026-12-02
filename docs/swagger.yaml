@@ -7257,6 +7257,12 @@ paths:
         in: query
         name: hashPrefix
         type: string
+      - description: Only packets this observer (UUID) heard, newest hearing first.
+          since, until, cursor and pageCursor then use that hearing's time, and latestObserver
+          is this observer's hearing. Cannot be combined with iatas, region or hashPrefix
+        in: query
+        name: observerId
+        type: string
       produces:
       - application/json
       responses:

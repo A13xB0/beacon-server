@@ -15,6 +15,7 @@ import (
 
 	"github.com/MeshCore-Beacon/beacon-server/internal/api"
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 )
 
 func TestGetPacket_InvalidHex(t *testing.T) {
@@ -454,5 +455,41 @@ func TestPacketsCursorPrecedence(t *testing.T) {
 	w = serve("/packets")
 	if strings.Contains(w.Body.String(), "nextPageCursor") {
 		t.Fatalf("body has nextPageCursor without one: %s", w.Body.String())
+	}
+}
+
+func TestListPackets_ObserverID(t *testing.T) {
+	observer := uuid.MustParse("00000000-0000-0000-0000-000000000101")
+	var gotObserver uuid.UUID
+	var gotTypes []int16
+	reader := stubReader{
+		listObserverPackets: func(_ context.Context, id uuid.UUID, payloadTypes, _ []int16, _ []string, _, _ time.Time, _ int64, _ *api.PacketCursor, _ int32) (api.PacketPage, error) {
+			gotObserver, gotTypes = id, payloadTypes
+			return api.PacketPage{Page: api.Page[api.PacketSummary]{Items: []api.PacketSummary{{PacketHash: "ab"}}}}, nil
+		},
+		listPackets: func(context.Context, []int16, []int16, []string, []string, time.Time, time.Time, int64, *api.PacketCursor, int32) (api.PacketPage, error) {
+			t.Error("observerId must not fall through to ListPackets")
+			return api.PacketPage{}, nil
+		},
+	}
+	r := chi.NewRouter()
+	r.Get("/packets", listPackets(reader))
+	for _, tc := range []struct {
+		query string
+		code  int
+	}{
+		{"observerId=" + observer.String() + "&payloadTypes=4", http.StatusOK},
+		{"observerId=not-a-uuid", http.StatusBadRequest},
+		{"observerId=" + observer.String() + "&iatas=YVR", http.StatusBadRequest},
+		{"observerId=" + observer.String() + "&hashPrefix=abcd", http.StatusBadRequest},
+	} {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/packets?"+tc.query, nil))
+		if w.Code != tc.code {
+			t.Errorf("%s: got %d, want %d", tc.query, w.Code, tc.code)
+		}
+	}
+	if gotObserver != observer || len(gotTypes) != 1 || gotTypes[0] != 4 {
+		t.Errorf("reader got observer %v types %v", gotObserver, gotTypes)
 	}
 }

@@ -574,6 +574,9 @@ type Querier interface {
 	// A site that filled scan_depth still has unread history below its floor.
 	// The newest such floor is the point above which every site is covered.
 	ListPacketsByIATAs(ctx context.Context, arg ListPacketsByIATAsParams) ([]ListPacketsByIATAsRow, error)
+	// The packets one observer heard, newest hearing first, keyed by that hearing's (heard_at, packet_hash). The
+	// latest_observer_* columns are this observer's own hearing, so the path is the one it received.
+	ListPacketsByObserver(ctx context.Context, arg ListPacketsByObserverParams) ([]ListPacketsByObserverRow, error)
 	// One range per named scope; a zero-hit scope costs a single index probe.
 	ListPacketsByScopes(ctx context.Context, arg ListPacketsByScopesParams) ([]ListPacketsByScopesRow, error)
 	// ListPacketsByScopes with the type tests inside each scope range (index-only through the included columns).

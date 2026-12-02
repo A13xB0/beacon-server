@@ -136,6 +136,10 @@ func (e errReader) ListNodeObservations(ctx context.Context, nodeID uuid.UUID, c
 	return v, e.err
 }
 
+func (e errReader) ListObserverPackets(ctx context.Context, observerID uuid.UUID, payloadTypes, routeTypes []int16, scopes []string, since, until time.Time, cursor int64, pageCursor *api.PacketCursor, limit int32) (v api.PacketPage, err error) {
+	return v, e.err
+}
+
 func (e errReader) ListPackets(ctx context.Context, payloadTypes, routeTypes []int16, iatas []string, scopes []string, since, until time.Time, cursor int64, pageCursor *api.PacketCursor, limit int32) (v api.PacketPage, err error) {
 	return v, e.err
 }
