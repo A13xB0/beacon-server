@@ -14,6 +14,7 @@ import (
 
 	"github.com/MeshCore-Beacon/beacon-server/internal/api"
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -51,6 +52,7 @@ func PacketsRouter(reader api.Reader) http.Handler {
 //	@Param		pageCursor		query		string	false	"Opaque nextPageCursor from a previous response; keeps millisecond ties and wins over cursor when both are sent. A region page served without nextPageCursor pages by cursor: there cursor wins, and a pageCursor sent alone pages by its millisecond. Ignored with hashPrefix, which pages by cursor"
 //	@Param		limit			query		int		false	"Max results (default 50); must be positive, values above 200 are clamped" minimum(1) maximum(200)
 //	@Param		hashPrefix		query		string	false	"Match packets whose hash starts with this hex prefix (4-16 chars). Ordering and cursor use global last_heard_at even when iatas is set"
+//	@Param		observerId		query		string	false	"Only packets this observer (UUID) heard, newest hearing first. since, until, cursor and pageCursor then use that hearing's time, and latestObserver is this observer's hearing. Cannot be combined with iatas, region or hashPrefix"
 //	@Success	200				{object}	api.PacketPage
 //	@Failure	400				{object}	handlers.APIError
 //	@Failure	500				{object}	handlers.APIError
@@ -124,6 +126,24 @@ func listPackets(reader api.Reader) http.HandlerFunc {
 		}
 		scopes := parseCSVOrSingle(r, "scopes", "scope")
 		var packets api.PacketPage
+		if p := r.URL.Query().Get("observerId"); p != "" {
+			observerID, err := uuid.Parse(p)
+			if err != nil {
+				respondError(w, http.StatusBadRequest, "observerId must be a UUID")
+				return
+			}
+			if len(iatas) > 0 || r.URL.Query().Get("hashPrefix") != "" {
+				respondError(w, http.StatusBadRequest, "observerId cannot be combined with iatas, region or hashPrefix")
+				return
+			}
+			packets, err = reader.ListObserverPackets(r.Context(), observerID, payloadTypes, routeTypes, scopes, since, until, cursor, pageCursor, limit)
+			if err != nil {
+				respondReaderError(w, err, "internal server error")
+				return
+			}
+			respond(w, http.StatusOK, packets)
+			return
+		}
 		if p := r.URL.Query().Get("hashPrefix"); p != "" {
 			lo, hi, err := hashPrefixRange(p)
 			if err != nil {

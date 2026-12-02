@@ -5817,6 +5817,12 @@
                         "description": "Match packets whose hash starts with this hex prefix (4-16 chars). Ordering and cursor use global last_heard_at even when iatas is set",
                         "name": "hashPrefix",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only packets this observer (UUID) heard, newest hearing first. since, until, cursor and pageCursor then use that hearing's time, and latestObserver is this observer's hearing. Cannot be combined with iatas, region or hashPrefix",
+                        "name": "observerId",
+                        "in": "query"
                     }
                 ],
                 "responses": {

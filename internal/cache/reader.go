@@ -397,6 +397,11 @@ func (cr *CachedReader) SearchPacketsByHashPrefix(ctx context.Context, lo, hi []
 	return cr.inner.SearchPacketsByHashPrefix(ctx, lo, hi, payloadTypes, routeTypes, iatas, scopes, since, until, cursor, limit)
 }
 
+// ListObserverPackets is uncached; it is a live per-observer list.
+func (cr *CachedReader) ListObserverPackets(ctx context.Context, observerID uuid.UUID, payloadTypes, routeTypes []int16, scopes []string, since, until time.Time, cursor int64, pageCursor *api.PacketCursor, limit int32) (api.PacketPage, error) {
+	return cr.inner.ListObserverPackets(ctx, observerID, payloadTypes, routeTypes, scopes, since, until, cursor, pageCursor, limit)
+}
+
 // ListPackets implements [api.Reader].
 func (cr *CachedReader) ListPackets(ctx context.Context, payloadTypes, routeTypes []int16, iatas []string, scopes []string, since, until time.Time, cursor int64, pageCursor *api.PacketCursor, limit int32) (api.PacketPage, error) {
 	return cr.inner.ListPackets(ctx, payloadTypes, routeTypes, iatas, scopes, since, until, cursor, pageCursor, limit)
