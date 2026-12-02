@@ -1462,7 +1462,7 @@ func (q *Queries) GetObserverBrokers(ctx context.Context, observerID uuid.UUID) 
 }
 
 const getObserverByID = `-- name: GetObserverByID :one
-SELECT id, public_key, display_name, observer_type, software_version, hardware_model, firmware_version, firmware_build, radio_freq_mhz, radio_sf, radio_bw_khz, radio_cr, battery_level, uptime_seconds, status_metadata, last_status_at, first_seen, last_seen, observation_count, metadata, region_scope, last_iata, last_iata_at FROM observers WHERE id = $1
+SELECT id, public_key, display_name, observer_type, software_version, hardware_model, firmware_version, firmware_build, radio_freq_mhz, radio_sf, radio_bw_khz, radio_cr, battery_level, uptime_seconds, status_metadata, last_status_at, first_seen, last_seen, observation_count, metadata, region_scope, last_iata, last_iata_at, region_scope_at FROM observers WHERE id = $1
 `
 
 func (q *Queries) GetObserverByID(ctx context.Context, id uuid.UUID) (Observer, error) {
@@ -1492,12 +1492,13 @@ func (q *Queries) GetObserverByID(ctx context.Context, id uuid.UUID) (Observer, 
 		&i.RegionScope,
 		&i.LastIata,
 		&i.LastIataAt,
+		&i.RegionScopeAt,
 	)
 	return i, err
 }
 
 const getObserverByPubkey = `-- name: GetObserverByPubkey :one
-SELECT id, public_key, display_name, observer_type, software_version, hardware_model, firmware_version, firmware_build, radio_freq_mhz, radio_sf, radio_bw_khz, radio_cr, battery_level, uptime_seconds, status_metadata, last_status_at, first_seen, last_seen, observation_count, metadata, region_scope, last_iata, last_iata_at FROM observers WHERE public_key = $1
+SELECT id, public_key, display_name, observer_type, software_version, hardware_model, firmware_version, firmware_build, radio_freq_mhz, radio_sf, radio_bw_khz, radio_cr, battery_level, uptime_seconds, status_metadata, last_status_at, first_seen, last_seen, observation_count, metadata, region_scope, last_iata, last_iata_at, region_scope_at FROM observers WHERE public_key = $1
 `
 
 func (q *Queries) GetObserverByPubkey(ctx context.Context, publicKey []byte) (Observer, error) {
@@ -1527,6 +1528,7 @@ func (q *Queries) GetObserverByPubkey(ctx context.Context, publicKey []byte) (Ob
 		&i.RegionScope,
 		&i.LastIata,
 		&i.LastIataAt,
+		&i.RegionScopeAt,
 	)
 	return i, err
 }
@@ -6157,6 +6159,72 @@ func (q *Queries) ListPacketsWindowScoped(ctx context.Context, arg ListPacketsWi
 	return items, nil
 }
 
+const listRegionScopes = `-- name: ListRegionScopes :many
+WITH reported AS (
+    SELECT nn.neighbor_id AS node_id, nn.region_scope, nn.region_scope_at AS reported_at,
+           o.public_key AS reported_by, 'neighbor'::text AS source
+    FROM node_neighbors nn
+    JOIN nodes reporter ON reporter.id = nn.node_id
+    JOIN observers o ON o.public_key = reporter.public_key
+    WHERE nn.region_scope IS NOT NULL
+    UNION ALL
+    SELECT n.id, o.region_scope, o.region_scope_at, o.public_key, 'self'::text
+    FROM observers o
+    JOIN nodes n ON n.public_key = o.public_key
+    WHERE o.region_scope IS NOT NULL
+)
+SELECT DISTINCT ON (r.node_id)
+       r.node_id, n.public_key, n.name, n.node_type, r.region_scope::text AS region_scope,
+       r.reported_at, r.reported_by, r.source
+FROM reported r
+JOIN nodes n ON n.id = r.node_id
+ORDER BY r.node_id, r.reported_at DESC NULLS LAST, (r.source = 'self') DESC
+LIMIT 5000
+`
+
+type ListRegionScopesRow struct {
+	NodeID      uuid.UUID          `json:"node_id"`
+	PublicKey   []byte             `json:"public_key"`
+	Name        *string            `json:"name"`
+	NodeType    int16              `json:"node_type"`
+	RegionScope string             `json:"region_scope"`
+	ReportedAt  pgtype.Timestamptz `json:"reported_at"`
+	ReportedBy  []byte             `json:"reported_by"`
+	Source      string             `json:"source"`
+}
+
+// The region scope each node last reported, one row per node: a neighbour's answer to an observer's OTA scope
+// query, or an observer's own "self" scope. The newest report wins; on a tie the node's own report. Rows written
+// before region_scope_at existed have no time and lose to any report that has one.
+func (q *Queries) ListRegionScopes(ctx context.Context) ([]ListRegionScopesRow, error) {
+	rows, err := q.db.Query(ctx, listRegionScopes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRegionScopesRow{}
+	for rows.Next() {
+		var i ListRegionScopesRow
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.PublicKey,
+			&i.Name,
+			&i.NodeType,
+			&i.RegionScope,
+			&i.ReportedAt,
+			&i.ReportedBy,
+			&i.Source,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRegionState = `-- name: ListRegionState :many
 SELECT r.slug, r.name, COALESCE(r.display_order, 0)::int AS display_order, r.imported, r.center_lat, r.center_lng,
     COALESCE(array_agg(ri.iata::text ORDER BY ri.iata) FILTER (WHERE ri.iata IS NOT NULL), '{}')::text[] AS iatas
@@ -7895,7 +7963,7 @@ func (q *Queries) TouchPackets(ctx context.Context, arg TouchPacketsParams) erro
 }
 
 const updateObserverRegionScope = `-- name: UpdateObserverRegionScope :exec
-UPDATE observers SET region_scope = $2 WHERE id = $1
+UPDATE observers SET region_scope = $2, region_scope_at = NOW() WHERE id = $1
 `
 
 type UpdateObserverRegionScopeParams struct {
@@ -8332,13 +8400,14 @@ func (q *Queries) UpsertNodeIATA(ctx context.Context, arg UpsertNodeIATAParams) 
 
 const upsertNodeNeighbor = `-- name: UpsertNodeNeighbor :exec
 
-INSERT INTO node_neighbors (node_id, neighbor_id, iata, observation_count, snr, region_scope)
-VALUES ($1, $2, $3, 1, $4, $5)
+INSERT INTO node_neighbors (node_id, neighbor_id, iata, observation_count, snr, region_scope, region_scope_at)
+VALUES ($1, $2, $3, 1, $4, $5, CASE WHEN $5::text IS NULL THEN NULL ELSE NOW() END)
 ON CONFLICT (node_id, neighbor_id, iata) DO UPDATE SET
   last_seen         = NOW(),
   observation_count = node_neighbors.observation_count + 1,
   snr               = COALESCE(EXCLUDED.snr, node_neighbors.snr),
-  region_scope      = COALESCE(EXCLUDED.region_scope, node_neighbors.region_scope)
+  region_scope      = COALESCE(EXCLUDED.region_scope, node_neighbors.region_scope),
+  region_scope_at   = COALESCE(EXCLUDED.region_scope_at, node_neighbors.region_scope_at)
 `
 
 type UpsertNodeNeighborParams struct {
@@ -8400,7 +8469,7 @@ ON CONFLICT (public_key) DO UPDATE SET
                             AND (observers.last_iata_at IS NULL OR EXCLUDED.last_iata_at > observers.last_iata_at)
                            THEN EXCLUDED.last_iata ELSE observers.last_iata END,
   last_iata_at      = GREATEST(observers.last_iata_at, EXCLUDED.last_iata_at)
-RETURNING id, public_key, display_name, observer_type, software_version, hardware_model, firmware_version, firmware_build, radio_freq_mhz, radio_sf, radio_bw_khz, radio_cr, battery_level, uptime_seconds, status_metadata, last_status_at, first_seen, last_seen, observation_count, metadata, region_scope, last_iata, last_iata_at
+RETURNING id, public_key, display_name, observer_type, software_version, hardware_model, firmware_version, firmware_build, radio_freq_mhz, radio_sf, radio_bw_khz, radio_cr, battery_level, uptime_seconds, status_metadata, last_status_at, first_seen, last_seen, observation_count, metadata, region_scope, last_iata, last_iata_at, region_scope_at
 `
 
 type UpsertObserverParams struct {
@@ -8440,6 +8509,7 @@ func (q *Queries) UpsertObserver(ctx context.Context, arg UpsertObserverParams) 
 		&i.RegionScope,
 		&i.LastIata,
 		&i.LastIataAt,
+		&i.RegionScopeAt,
 	)
 	return i, err
 }

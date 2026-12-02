@@ -145,6 +145,9 @@ func (s *stubReader) GetRadioPresets(_ context.Context, _ string, _ []string) ([
 	return nil, nil
 }
 func (s *stubReader) GetNode(_ context.Context, _ uuid.UUID) (*api.Node, error) { return nil, nil }
+func (s *stubReader) ListRegionScopes(_ context.Context) ([]api.NodeRegionScope, error) {
+	return nil, nil
+}
 func (s *stubReader) GetNodeNeighbors(_ context.Context, _ uuid.UUID) ([]api.NodeNeighbor, error) {
 	return nil, nil
 }

@@ -4744,6 +4744,41 @@
                 }
             }
         },
+        "/nodes/region-scopes": {
+            "get": {
+                "description": "One row per node: the region scope it last reported, from observers' /neighbors reports (an\nobserver's own scope, or a neighbour's answer to its OTA scope query). The newest report wins.\nA node that never answered a scope query is not listed.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Nodes"
+                ],
+                "summary": "List the region scopes nodes report",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_MeshCore-Beacon_beacon-server_internal_api.NodeRegionScope"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_api_handlers.APIError"
+                        }
+                    },
+                    "503": {
+                        "description": "The read took too long: retry after Retry-After seconds",
+                        "schema": {
+                            "$ref": "#/definitions/internal_api_handlers.APIError"
+                        }
+                    }
+                }
+            }
+        },
         "/nodes/telemetry/latest": {
             "get": {
                 "produces": [
@@ -9628,6 +9663,57 @@
                 },
                 "rank": {
                     "type": "integer"
+                }
+            }
+        },
+        "github_com_MeshCore-Beacon_beacon-server_internal_api.NodeRegionScope": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "nodeId": {
+                    "type": "string"
+                },
+                "nodeType": {
+                    "type": "integer"
+                },
+                "nodeTypeName": {
+                    "type": "string"
+                },
+                "publicKey": {
+                    "type": "string"
+                },
+                "regionScope": {
+                    "description": "RegionScope is the scope string as reported: comma-separated region names, \"*\" for none set.",
+                    "type": "string",
+                    "example": "sco,ioi,wls"
+                },
+                "reportedAt": {
+                    "description": "ReportedAt is when the report was received (epoch ms); 0 for one stored before the time was recorded.",
+                    "type": "integer"
+                },
+                "reportedBy": {
+                    "description": "ReportedBy is the public key of the observer whose /neighbors report carried it.",
+                    "type": "string"
+                },
+                "scopes": {
+                    "description": "Scopes is RegionScope split into names; empty when Wildcard.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "source": {
+                    "description": "Source is \"self\" for an observer's own scope, \"neighbor\" for a neighbour's answer to its OTA scope query.",
+                    "type": "string",
+                    "enum": [
+                        "self",
+                        "neighbor"
+                    ]
+                },
+                "wildcard": {
+                    "type": "boolean"
                 }
             }
         },

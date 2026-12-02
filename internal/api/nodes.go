@@ -26,6 +26,26 @@ type NodeNeighbor struct {
 	SNR              *float32  `json:"snr,omitempty"`
 }
 
+// NodeRegionScope is the region scope a node last reported for itself.
+type NodeRegionScope struct {
+	NodeID       uuid.UUID `json:"nodeId"`
+	PublicKey    string    `json:"publicKey"`
+	Name         *string   `json:"name,omitempty"`
+	NodeType     int16     `json:"nodeType"`
+	NodeTypeName string    `json:"nodeTypeName"`
+	// RegionScope is the scope string as reported: comma-separated region names, "*" for none set.
+	RegionScope string `json:"regionScope" example:"sco,ioi,wls"`
+	// Scopes is RegionScope split into names; empty when Wildcard.
+	Scopes   []string `json:"scopes"`
+	Wildcard bool     `json:"wildcard"`
+	// ReportedAt is when the report was received (epoch ms); 0 for one stored before the time was recorded.
+	ReportedAt int64 `json:"reportedAt"`
+	// ReportedBy is the public key of the observer whose /neighbors report carried it.
+	ReportedBy string `json:"reportedBy"`
+	// Source is "self" for an observer's own scope, "neighbor" for a neighbour's answer to its OTA scope query.
+	Source string `json:"source" enums:"self,neighbor"`
+}
+
 // NodeActivityPoint is one hour of hearings of a node's packets; an average is null without samples.
 type NodeActivityPoint struct {
 	T            int64    `json:"t"` // hour start, epoch ms
