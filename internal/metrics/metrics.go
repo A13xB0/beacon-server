@@ -85,6 +85,30 @@ var (
 		Help: "Input rejected before processing, by reason (envelope_size, neighbor_shape).",
 	}, []string{"reason"})
 
+	// BrokerConnects counts successful connections to each MQTT broker, the first included.
+	BrokerConnects = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "beacon_broker_connects_total",
+		Help: "Successful connections to an MQTT broker, by broker.",
+	}, []string{"broker"})
+
+	// BrokerDisconnects counts lost connections to each MQTT broker.
+	BrokerDisconnects = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "beacon_broker_disconnects_total",
+		Help: "Connections to an MQTT broker that were lost, by broker.",
+	}, []string{"broker"})
+
+	// BrokerMessages counts messages received from each MQTT broker, by the topic's last segment.
+	BrokerMessages = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "beacon_broker_messages_total",
+		Help: "Messages received from an MQTT broker, by broker and kind (packets, status, neighbors, polling, telemetry, battery, other).",
+	}, []string{"broker", "kind"})
+
+	// BrokerLastEvent is when each broker last connected, disconnected or delivered a packet.
+	BrokerLastEvent = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "beacon_broker_last_event_timestamp_seconds",
+		Help: "Unix time of a broker's last connect, disconnect or packet, by broker and event.",
+	}, []string{"broker", "event"})
+
 	// StreamDropped counts live events dropped before reaching a client.
 	StreamDropped = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "beacon_stream_dropped_total",
@@ -323,7 +347,7 @@ func init() {
 		collectors.NewGoCollector(),
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 		GuardWouldRefuse, GuardRefused, GuardDB, DBTime, HTTPRequest, PoolAcquire,
-		IngestQueueDepth, IngestDropped, IngestRejected, StreamDropped, JobDuration, JobRows, IndexBytes, IndexBloat,
+		IngestQueueDepth, IngestDropped, IngestRejected, BrokerConnects, BrokerDisconnects, BrokerMessages, BrokerLastEvent, StreamDropped, JobDuration, JobRows, IndexBytes, IndexBloat,
 		PlanguardFailures, setGauge{PlanguardLastRun, &planguardEnabled}, pgActivity, sequences, APIUnavailable, ReadModelRepaired, ReadModelTrusted, watermarks,
 		PacketSitesFrontLive, PacketSitesSweepPlanOK, PacketSitesBytes, sweepAge,
 	)
