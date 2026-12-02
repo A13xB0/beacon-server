@@ -86,6 +86,7 @@ func (s *Store) listPacketsByIATAs(ctx context.Context, payloadTypes, routeTypes
 			item.LatestObserver.PathLength, item.LatestObserver.PathBytes = buildLatestObserverPath(
 				&v.LatestObserverPathLengthByte, &v.LatestObserverHashSize, &v.LatestObserverHopCount, v.LatestObserverPathBytes,
 			)
+			item.LatestObserver.Size = api.FrameSize(v.RouteType, len(v.LatestObserverPathBytes), len(v.RawPayload))
 		}
 		items = append(items, item)
 		lookups = append(lookups, lookup)

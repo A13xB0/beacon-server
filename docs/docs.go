@@ -10520,6 +10520,10 @@ const docTemplate = `{
                 },
                 "resolvedSource": {
                     "$ref": "#/definitions/github_com_MeshCore-Beacon_beacon-server_internal_api.ResolvedHop"
+                },
+                "size": {
+                    "description": "Size is the frame length in bytes as this observer received it (see FrameSize).",
+                    "type": "integer"
                 }
             }
         },
@@ -10575,6 +10579,10 @@ const docTemplate = `{
                     ]
                 },
                 "rssi": {
+                    "type": "integer"
+                },
+                "size": {
+                    "description": "Size is the frame length in bytes as this observer received it (see FrameSize).",
                     "type": "integer"
                 },
                 "snr": {

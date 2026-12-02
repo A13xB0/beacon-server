@@ -106,6 +106,7 @@ type packetObservationEvent struct {
 		SNR               *float32 `json:"snr,omitempty"`
 		SourceBroker      string   `json:"sourceBroker"`
 		PathBytes         string   `json:"pathBytes"`
+		Size              int      `json:"size"` // frame length in bytes as received
 		PathLength        struct {
 			Raw      string `json:"raw"`
 			HashSize uint8  `json:"hashSize"`
@@ -916,6 +917,7 @@ func (w *Worker) handlePacket(ctx context.Context, iata, pubkeyHex string, raw [
 		evt.Observation.SNR = oParams.SNR
 		evt.Observation.SourceBroker = w.brokerName(ctx)
 		evt.Observation.PathBytes = hex.EncodeToString(packet.Path)
+		evt.Observation.Size = len(hexBytes)
 		evt.Observation.PathLength.Raw = fmt.Sprintf("%02x", packet.PathLength)
 		evt.Observation.PathLength.HashSize = packet.PathHashSize()
 		evt.Observation.PathLength.HopCount = packet.PathHashCount()
