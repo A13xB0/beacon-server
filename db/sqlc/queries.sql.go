@@ -4401,7 +4401,7 @@ func (q *Queries) ListNodeObservations(ctx context.Context, arg ListNodeObservat
 
 const listNodes = `-- name: ListNodes :many
 WITH page AS (
-SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen,
+SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen, n.first_seen,
   n.radio_freq_mhz, n.radio_sf, n.radio_bw_khz, ts.name AS default_scope_name
 FROM nodes n
 LEFT JOIN transport_scopes ts ON ts.id = n.default_scope_id
@@ -4431,7 +4431,7 @@ WHERE
 ORDER BY n.last_seen DESC, n.id DESC
 LIMIT $8
 )
-SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen,
+SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen, n.first_seen,
   n.radio_freq_mhz, n.radio_sf, n.radio_bw_khz, n.default_scope_name,
   (SELECT json_agg(json_build_object('iata', ni.iata, 'lastHeard', (extract(epoch from ni.last_heard) * 1000)::bigint) ORDER BY ni.last_heard DESC)
    FROM node_iatas ni WHERE ni.node_id = n.id) AS iatas,
@@ -4473,6 +4473,7 @@ type ListNodesRow struct {
 	Latitude           *float64           `json:"latitude"`
 	Longitude          *float64           `json:"longitude"`
 	LastSeen           pgtype.Timestamptz `json:"last_seen"`
+	FirstSeen          pgtype.Timestamptz `json:"first_seen"`
 	RadioFreqMhz       *float32           `json:"radio_freq_mhz"`
 	RadioSf            *int16             `json:"radio_sf"`
 	RadioBwKhz         *float32           `json:"radio_bw_khz"`
@@ -4519,6 +4520,7 @@ func (q *Queries) ListNodes(ctx context.Context, arg ListNodesParams) ([]ListNod
 			&i.Latitude,
 			&i.Longitude,
 			&i.LastSeen,
+			&i.FirstSeen,
 			&i.RadioFreqMhz,
 			&i.RadioSf,
 			&i.RadioBwKhz,
@@ -4549,7 +4551,7 @@ WITH counts AS MATERIALIZED (
   WHERE $3::text = 'neighbors'
   GROUP BY nn.node_id
 ), keyed AS (
-SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen,
+SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen, n.first_seen,
   n.radio_freq_mhz, n.radio_sf, n.radio_bw_khz, ts.name AS default_scope_name,
   (CASE WHEN $3::text = 'name' AND coalesce(n.name, '') = '' THEN 1 ELSE 0 END)::int AS k_null,
   (CASE WHEN $3::text = 'name' THEN coalesce(n.name, '') ELSE '' END)::text COLLATE natural_text AS k_text,
@@ -4586,7 +4588,7 @@ WHERE
     OR ($12::text = 'false' AND NOT (EXISTS (SELECT 1 FROM polling_claims c WHERE c.observer_public_key = n.public_key) OR EXISTS (SELECT 1 FROM polling_foreign_claims fc WHERE fc.observer_public_key = n.public_key) OR EXISTS (SELECT 1 FROM repeater_readings lr WHERE lr.observer_public_key = n.public_key AND lr.foreign_source AND lr.received_at > now() - interval '24 hours')))
   )
 ), page AS (
-SELECT id, public_key, node_type, name, latitude, longitude, last_seen, radio_freq_mhz, radio_sf, radio_bw_khz, default_scope_name, k_null, k_text, k_num, k_seen FROM keyed
+SELECT id, public_key, node_type, name, latitude, longitude, last_seen, first_seen, radio_freq_mhz, radio_sf, radio_bw_khz, default_scope_name, k_null, k_text, k_num, k_seen FROM keyed
 WHERE NOT $13::bool
   OR k_null > $14::int
   OR (k_null = $14::int AND (
@@ -4601,7 +4603,7 @@ ORDER BY k_null,
   k_num, k_seen, id
 LIMIT $19
 )
-SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen,
+SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen, n.first_seen,
   n.radio_freq_mhz, n.radio_sf, n.radio_bw_khz, n.default_scope_name, n.k_null, n.k_text::text AS k_text, n.k_num, n.k_seen,
   (SELECT json_agg(json_build_object('iata', ni.iata, 'lastHeard', (extract(epoch from ni.last_heard) * 1000)::bigint) ORDER BY ni.last_heard DESC)
    FROM node_iatas ni WHERE ni.node_id = n.id) AS iatas,
@@ -4652,6 +4654,7 @@ type ListNodesSortedRow struct {
 	Latitude           *float64           `json:"latitude"`
 	Longitude          *float64           `json:"longitude"`
 	LastSeen           pgtype.Timestamptz `json:"last_seen"`
+	FirstSeen          pgtype.Timestamptz `json:"first_seen"`
 	RadioFreqMhz       *float32           `json:"radio_freq_mhz"`
 	RadioSf            *int16             `json:"radio_sf"`
 	RadioBwKhz         *float32           `json:"radio_bw_khz"`
@@ -4709,6 +4712,7 @@ func (q *Queries) ListNodesSorted(ctx context.Context, arg ListNodesSortedParams
 			&i.Latitude,
 			&i.Longitude,
 			&i.LastSeen,
+			&i.FirstSeen,
 			&i.RadioFreqMhz,
 			&i.RadioSf,
 			&i.RadioBwKhz,

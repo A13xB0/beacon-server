@@ -120,6 +120,7 @@ type NodeSummary struct {
 	DefaultScope       *string     `json:"defaultScope,omitempty"` // most recently matched transport scope name e.g. "#bc"
 	KnownNeighborCount int64       `json:"knownNeighborCount"`
 	NeighborIDs        []uuid.UUID `json:"neighborIds,omitempty"` // only populated when the list request opts in; see ?neighbors=true
+	FirstSeen          int64       `json:"firstSeen"`             // epoch ms
 	LastSeen           int64       `json:"lastSeen"`              // epoch ms
 	// Stale is true when the node hasn't been seen (last_seen) within the configured
 	// staleness window (default 24h; internal/config.ResolvedConfig.NodeStaleThreshold).
@@ -140,7 +141,6 @@ type Node struct {
 	SupportsMultibytePaths  bool           `json:"supportsMultibytePaths"`       // firmware >= 1.14.0; detected via path hash size
 	SupportsMultibyteTraces bool           `json:"supportsMultibyteTraces"`      // firmware >= 1.11.0; detected via trace hash size
 	MinFirmwareVersion      *string        `json:"minFirmwareVersion,omitempty"` // derived from capability flags
-	FirstSeen               int64          `json:"firstSeen"`                    // epoch ms
 	Metadata                any            `json:"metadata,omitempty"`           // raw JSONB metadata
 	Neighbors               []NodeNeighbor `json:"neighbors"`
 	// Clock drift, repeaters/room servers only (nodeType 2/3); omitted entirely for other

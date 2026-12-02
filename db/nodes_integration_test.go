@@ -16,6 +16,7 @@ import (
 	"time"
 
 	sqlc "github.com/MeshCore-Beacon/beacon-server/db/sqlc"
+	"github.com/MeshCore-Beacon/beacon-server/internal/api"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -168,6 +169,25 @@ ANALYZE nodes; ANALYZE node_iatas; ANALYZE node_neighbors; ANALYZE observers; AN
 			t.Errorf("GetNode node-%d IsPoller = %v, want %v", number, node.IsPoller, want)
 		}
 	}
+	// The list carries first_seen, as the node page does, so a table can show it without one request per node.
+	firstSeen := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
+	if _, err := tx.Exec(ctx, "UPDATE nodes SET first_seen = $1 WHERE name = 'node-1'", firstSeen); err != nil {
+		t.Fatal(err)
+	}
+	listed, err := store.ListNodes(ctx, 0, nil, nil, nil, nil, nil, "", "", "", 0, nil, 1, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sorted, err := store.ListNodesSorted(ctx, 0, nil, nil, nil, nil, nil, "", "", "", api.NodeSort{By: api.NodeSortLastSeen, Descending: true}, nil, 1, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, page := range map[string]api.NodePage{"ListNodes": listed, "ListNodesSorted": sorted} {
+		if len(page.Items) != 1 || page.Items[0].FirstSeen != firstSeen.UnixMilli() {
+			t.Errorf("%s firstSeen: %+v, want %d", name, page.Items, firstSeen.UnixMilli())
+		}
+	}
+
 	yes, no := true, false
 	for _, tc := range []struct {
 		poller *bool

@@ -1400,7 +1400,7 @@ WHERE public_key = ANY(@pubkeys::bytea[]);
 -- name: ListNodes :many
 -- Limit the filtered node page before enriching IATA membership and neighbours.
 WITH page AS (
-SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen,
+SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen, n.first_seen,
   n.radio_freq_mhz, n.radio_sf, n.radio_bw_khz, ts.name AS default_scope_name
 FROM nodes n
 LEFT JOIN transport_scopes ts ON ts.id = n.default_scope_id
@@ -1430,7 +1430,7 @@ WHERE
 ORDER BY n.last_seen DESC, n.id DESC
 LIMIT $8
 )
-SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen,
+SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen, n.first_seen,
   n.radio_freq_mhz, n.radio_sf, n.radio_bw_khz, n.default_scope_name,
   (SELECT json_agg(json_build_object('iata', ni.iata, 'lastHeard', (extract(epoch from ni.last_heard) * 1000)::bigint) ORDER BY ni.last_heard DESC)
    FROM node_iatas ni WHERE ni.node_id = n.id) AS iatas,
@@ -1456,7 +1456,7 @@ WITH counts AS MATERIALIZED (
   WHERE @sort::text = 'neighbors'
   GROUP BY nn.node_id
 ), keyed AS (
-SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen,
+SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen, n.first_seen,
   n.radio_freq_mhz, n.radio_sf, n.radio_bw_khz, ts.name AS default_scope_name,
   (CASE WHEN @sort::text = 'name' AND coalesce(n.name, '') = '' THEN 1 ELSE 0 END)::int AS k_null,
   (CASE WHEN @sort::text = 'name' THEN coalesce(n.name, '') ELSE '' END)::text COLLATE natural_text AS k_text,
@@ -1508,7 +1508,7 @@ ORDER BY k_null,
   k_num, k_seen, id
 LIMIT @row_limit
 )
-SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen,
+SELECT n.id, n.public_key, n.node_type, n.name, n.latitude, n.longitude, n.last_seen, n.first_seen,
   n.radio_freq_mhz, n.radio_sf, n.radio_bw_khz, n.default_scope_name, n.k_null, n.k_text::text AS k_text, n.k_num, n.k_seen,
   (SELECT json_agg(json_build_object('iata', ni.iata, 'lastHeard', (extract(epoch from ni.last_heard) * 1000)::bigint) ORDER BY ni.last_heard DESC)
    FROM node_iatas ni WHERE ni.node_id = n.id) AS iatas,

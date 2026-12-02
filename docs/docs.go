@@ -9696,6 +9696,10 @@ const docTemplate = `{
                     "description": "most recently matched transport scope name e.g. \"#bc\"",
                     "type": "string"
                 },
+                "firstSeen": {
+                    "description": "epoch ms",
+                    "type": "integer"
+                },
                 "iatas": {
                     "description": "IATAs where this node has been heard, with last heard timestamps",
                     "type": "array",
