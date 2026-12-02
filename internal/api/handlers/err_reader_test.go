@@ -234,6 +234,10 @@ func (e errReader) SearchKnownRoutes(ctx context.Context, iatas []string, fromHa
 	return v, e.err
 }
 
+func (e errReader) ListRegionScopes(ctx context.Context) (v []api.NodeRegionScope, err error) {
+	return v, e.err
+}
+
 func (e errReader) GetNodeNeighbors(ctx context.Context, nodeID uuid.UUID) (v []api.NodeNeighbor, err error) {
 	return v, e.err
 }

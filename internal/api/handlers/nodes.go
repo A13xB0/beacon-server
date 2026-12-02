@@ -39,6 +39,7 @@ func NodesRouter(reader api.Reader, pollingEnabled bool) http.Handler {
 	}
 	r.Get("/", listNodes(reader))
 	r.Get("/telemetry/latest", listLatestNodeReadings(telemetryReader))
+	r.Get("/region-scopes", listRegionScopes(reader))
 	r.Route("/{nodeId}", func(r chi.Router) {
 		r.Get("/", getNode(reader))
 		r.Get("/observations", listNodeObservations(reader))
@@ -456,6 +457,29 @@ func listNodeNeighbors(reader api.Reader) http.HandlerFunc {
 			return
 		}
 		respond(w, http.StatusOK, neighbors)
+	}
+}
+
+// listRegionScopes godoc
+//
+//	@Summary		List the region scopes nodes report
+//	@Description	One row per node: the region scope it last reported, from observers' /neighbors reports (an
+//	@Description	observer's own scope, or a neighbour's answer to its OTA scope query). The newest report wins.
+//	@Description	A node that never answered a scope query is not listed.
+//	@Tags			Nodes
+//	@Produce		json
+//	@Success		200	{object}	[]api.NodeRegionScope
+//	@Failure		500	{object}	handlers.APIError
+//	@Failure		503	{object}	handlers.APIError	"The read took too long: retry after Retry-After seconds"
+//	@Router			/nodes/region-scopes [get]
+func listRegionScopes(reader api.Reader) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		items, err := reader.ListRegionScopes(r.Context())
+		if err != nil {
+			respondReaderError(w, err, "internal server error")
+			return
+		}
+		respond(w, http.StatusOK, items)
 	}
 }
 

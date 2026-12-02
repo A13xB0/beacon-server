@@ -631,6 +631,10 @@ type Querier interface {
 	// requested target is always listed, so its requests move between waiting and active. An observer that sent status
 	// since status_after is never polled, so a claim alone does not list one; leftover assignments still do, to clear them.
 	ListPollingTargets(ctx context.Context, arg ListPollingTargetsParams) ([][]byte, error)
+	// The region scope each node last reported, one row per node: a neighbour's answer to an observer's OTA scope
+	// query, or an observer's own "self" scope. The newest report wins; on a tie the node's own report. Rows written
+	// before region_scope_at existed have no time and lose to any report that has one.
+	ListRegionScopes(ctx context.Context) ([]ListRegionScopesRow, error)
 	// Every region with its members, for reconciling imported MeshMapper groups.
 	ListRegionState(ctx context.Context) ([]ListRegionStateRow, error)
 	// ============================================================

@@ -2477,19 +2477,45 @@ LIMIT @row_limit;
 -- so a failed/timed-out query doesn't erase a previously known scope.
 -- On conflict, snr and region_scope are only overwritten when a new
 -- non-null value is supplied.
-INSERT INTO node_neighbors (node_id, neighbor_id, iata, observation_count, snr, region_scope)
-VALUES ($1, $2, $3, 1, $4, $5)
+INSERT INTO node_neighbors (node_id, neighbor_id, iata, observation_count, snr, region_scope, region_scope_at)
+VALUES ($1, $2, $3, 1, $4, $5, CASE WHEN $5::text IS NULL THEN NULL ELSE NOW() END)
 ON CONFLICT (node_id, neighbor_id, iata) DO UPDATE SET
   last_seen         = NOW(),
   observation_count = node_neighbors.observation_count + 1,
   snr               = COALESCE(EXCLUDED.snr, node_neighbors.snr),
-  region_scope      = COALESCE(EXCLUDED.region_scope, node_neighbors.region_scope);
+  region_scope      = COALESCE(EXCLUDED.region_scope, node_neighbors.region_scope),
+  region_scope_at   = COALESCE(EXCLUDED.region_scope_at, node_neighbors.region_scope_at);
 
 -- name: UpdateObserverRegionScope :exec
 -- Records the observer's own OTA-reported region scope, from the "self"
 -- field of a /neighbors report. Always known (not queried OTA), so this
 -- unconditionally overwrites, unlike the neighbor-side region_scope.
-UPDATE observers SET region_scope = $2 WHERE id = $1;
+UPDATE observers SET region_scope = $2, region_scope_at = NOW() WHERE id = $1;
+
+-- name: ListRegionScopes :many
+-- The region scope each node last reported, one row per node: a neighbour's answer to an observer's OTA scope
+-- query, or an observer's own "self" scope. The newest report wins; on a tie the node's own report. Rows written
+-- before region_scope_at existed have no time and lose to any report that has one.
+WITH reported AS (
+    SELECT nn.neighbor_id AS node_id, nn.region_scope, nn.region_scope_at AS reported_at,
+           o.public_key AS reported_by, 'neighbor'::text AS source
+    FROM node_neighbors nn
+    JOIN nodes reporter ON reporter.id = nn.node_id
+    JOIN observers o ON o.public_key = reporter.public_key
+    WHERE nn.region_scope IS NOT NULL
+    UNION ALL
+    SELECT n.id, o.region_scope, o.region_scope_at, o.public_key, 'self'::text
+    FROM observers o
+    JOIN nodes n ON n.public_key = o.public_key
+    WHERE o.region_scope IS NOT NULL
+)
+SELECT DISTINCT ON (r.node_id)
+       r.node_id, n.public_key, n.name, n.node_type, r.region_scope::text AS region_scope,
+       r.reported_at, r.reported_by, r.source
+FROM reported r
+JOIN nodes n ON n.id = r.node_id
+ORDER BY r.node_id, r.reported_at DESC NULLS LAST, (r.source = 'self') DESC
+LIMIT 5000;
 
 -- name: GetNodeNeighbors :many
 -- Returns the neighbors of a node with details, ordered by most recently seen.

@@ -455,6 +455,34 @@ func (s *Store) GetNodeByPubkey(ctx context.Context, pubkey []byte) (uuid.UUID, 
 	return s.q.GetNodeByPubkey(ctx, pubkey)
 }
 
+// ListRegionScopes returns the region scope each node last reported. See the ListRegionScopes query.
+func (s *Store) ListRegionScopes(ctx context.Context) ([]api.NodeRegionScope, error) {
+	rows, err := s.q.ListRegionScopes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]api.NodeRegionScope, 0, len(rows))
+	for _, r := range rows {
+		item := api.NodeRegionScope{
+			NodeID:       r.NodeID,
+			PublicKey:    hex.EncodeToString(r.PublicKey),
+			Name:         r.Name,
+			NodeType:     r.NodeType,
+			NodeTypeName: api.NodeTypeName(r.NodeType),
+			RegionScope:  r.RegionScope,
+			Scopes:       api.SplitRegionScope(r.RegionScope),
+			ReportedBy:   hex.EncodeToString(r.ReportedBy),
+			Source:       r.Source,
+		}
+		item.Wildcard = api.RegionScopeHasWildcard(r.RegionScope)
+		if r.ReportedAt.Valid {
+			item.ReportedAt = r.ReportedAt.Time.UnixMilli()
+		}
+		items = append(items, item)
+	}
+	return items, nil
+}
+
 func (s *Store) GetNodeNeighbors(ctx context.Context, nodeID uuid.UUID) ([]api.NodeNeighbor, error) {
 	rows, err := s.q.GetNodeNeighbors(ctx, nodeID)
 	if err != nil {

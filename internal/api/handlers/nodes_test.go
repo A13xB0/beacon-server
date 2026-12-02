@@ -853,3 +853,21 @@ func TestListNodes_InvalidPoller(t *testing.T) {
 		t.Errorf("body = %s", w.Body.String())
 	}
 }
+
+func TestListRegionScopes_Route(t *testing.T) {
+	called := false
+	h := NodesRouter(stubReader{
+		listRegionScopes: func(context.Context) ([]api.NodeRegionScope, error) {
+			called = true
+			return []api.NodeRegionScope{{PublicKey: "03", RegionScope: "sco", Scopes: []string{"sco"}, Source: "neighbor"}}, nil
+		},
+	}, false)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/region-scopes", nil))
+	if w.Code != http.StatusOK || !called {
+		t.Fatalf("status %d called %v: %s", w.Code, called, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), `"regionScope":"sco"`) {
+		t.Errorf("body %s", w.Body.String())
+	}
+}

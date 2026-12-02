@@ -4062,6 +4062,21 @@ func (mr *MockQuerierMockRecorder) ListPollingTargets(ctx, arg any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListPollingTargets", reflect.TypeOf((*MockQuerier)(nil).ListPollingTargets), ctx, arg)
 }
 
+// ListRegionScopes mocks base method.
+func (m *MockQuerier) ListRegionScopes(ctx context.Context) ([]db.ListRegionScopesRow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListRegionScopes", ctx)
+	ret0, _ := ret[0].([]db.ListRegionScopesRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRegionScopes indicates an expected call of ListRegionScopes.
+func (mr *MockQuerierMockRecorder) ListRegionScopes(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRegionScopes", reflect.TypeOf((*MockQuerier)(nil).ListRegionScopes), ctx)
+}
+
 // ListRegionState mocks base method.
 func (m *MockQuerier) ListRegionState(ctx context.Context) ([]db.ListRegionStateRow, error) {
 	m.ctrl.T.Helper()

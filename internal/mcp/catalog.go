@@ -52,6 +52,7 @@ var Catalog = map[string]string{
 	"nodes.get":                "/nodes/{nodeId}",
 	"nodes.activity":           "/nodes/{nodeId}/activity",
 	"nodes.neighbors":          "/nodes/{nodeId}/neighbors",
+	"nodes.regionScopes":       "/nodes/region-scopes",
 	"nodes.observations":       "/nodes/{nodeId}/observations",
 	"nodes.poller":             "/nodes/{nodeId}/poller",
 	"nodes.polling":            "/nodes/{nodeId}/polling",

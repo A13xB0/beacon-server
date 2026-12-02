@@ -1401,6 +1401,48 @@ definitions:
       rank:
         type: integer
     type: object
+  github_com_MeshCore-Beacon_beacon-server_internal_api.NodeRegionScope:
+    properties:
+      name:
+        type: string
+      nodeId:
+        type: string
+      nodeType:
+        type: integer
+      nodeTypeName:
+        type: string
+      publicKey:
+        type: string
+      regionScope:
+        description: 'RegionScope is the scope string as reported: comma-separated
+          region names, "*" for none set.'
+        example: sco,ioi,wls
+        type: string
+      reportedAt:
+        description: ReportedAt is when the report was received (epoch ms); 0 for
+          one stored before the time was recorded.
+        type: integer
+      reportedBy:
+        description: ReportedBy is the public key of the observer whose /neighbors
+          report carried it.
+        type: string
+      scopes:
+        description: Scopes is RegionScope split into region names, without "*".
+        items:
+          type: string
+        type: array
+      source:
+        description: Source is "self" for an observer's own scope, "neighbor" for
+          a neighbour's answer to its OTA scope query.
+        enum:
+        - self
+        - neighbor
+        type: string
+      wildcard:
+        description: 'Wildcard is true when the list has "*": the node floods unscoped
+          traffic too. "*" alone means no regions.'
+        type: boolean
+    type: object
   github_com_MeshCore-Beacon_beacon-server_internal_api.NodeSensor:
     properties:
       channel:
@@ -6788,6 +6830,32 @@ paths:
           schema:
             $ref: '#/definitions/internal_api_handlers.APIError'
       summary: Get a polled node's telemetry history
+      tags:
+      - Nodes
+  /nodes/region-scopes:
+    get:
+      description: |-
+        One row per node: the region scope it last reported, from observers' /neighbors reports (an
+        observer's own scope, or a neighbour's answer to its OTA scope query). The newest report wins.
+        A node that never answered a scope query is not listed.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_MeshCore-Beacon_beacon-server_internal_api.NodeRegionScope'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/internal_api_handlers.APIError'
+        "503":
+          description: 'The read took too long: retry after Retry-After seconds'
+          schema:
+            $ref: '#/definitions/internal_api_handlers.APIError'
+      summary: List the region scopes nodes report
       tags:
       - Nodes
   /nodes/telemetry/latest:
