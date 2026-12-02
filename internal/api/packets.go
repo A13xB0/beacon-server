@@ -102,6 +102,23 @@ type PacketObservationDetail struct {
 	Size int `json:"size"`
 }
 
+// MaxPacketRepeats caps the repeats returned with one packet.
+const MaxPacketRepeats = 500
+
+// PacketRepeat is a later hearing of a packet by an observer that already heard it, by another path.
+type PacketRepeat struct {
+	ID           int64            `json:"id"`
+	ObserverID   uuid.UUID        `json:"observerId"`
+	ObserverName *string          `json:"observerName,omitempty"`
+	IATA         string           `json:"iata"`
+	HeardAt      int64            `json:"heardAt"` // epoch ms
+	PathLength   PacketPathLength `json:"pathLength"`
+	PathBytes    string           `json:"pathBytes"` // hex, as received
+	RSSI         *int16           `json:"rssi,omitempty"`
+	SNR          *float32         `json:"snr,omitempty"`
+	SourceBroker string           `json:"sourceBroker,omitempty"`
+}
+
 // PacketRadio holds the radio settings copied from the observer at observation time.
 type PacketRadio struct {
 	FreqMHz      *float32 `json:"freqMhz,omitempty"`
@@ -176,6 +193,9 @@ type Packet struct {
 	Brokers       []string                  `json:"brokers"`
 	ResolvedRoute []ResolvedHop             `json:"resolvedRoute,omitempty"` // trace packets only: resolved intended route
 	Observations  []PacketObservationDetail `json:"observations"`
+	// Repeats are later hearings by observers already in observations, each by a path not yet stored for that
+	// observer, oldest first and at most MaxPacketRepeats. Present only when packets.store_repeats is on.
+	Repeats []PacketRepeat `json:"repeats,omitempty"`
 }
 
 // AdvertObservation extends PacketObservationSummary with node identity fields

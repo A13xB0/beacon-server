@@ -2807,6 +2807,20 @@ func (mr *MockQuerierMockRecorder) InsertObservation(ctx, arg any) *gomock.Call 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertObservation", reflect.TypeOf((*MockQuerier)(nil).InsertObservation), ctx, arg)
 }
 
+// InsertObservationRepeat mocks base method.
+func (m *MockQuerier) InsertObservationRepeat(ctx context.Context, arg db.InsertObservationRepeatParams) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InsertObservationRepeat", ctx, arg)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// InsertObservationRepeat indicates an expected call of InsertObservationRepeat.
+func (mr *MockQuerierMockRecorder) InsertObservationRepeat(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertObservationRepeat", reflect.TypeOf((*MockQuerier)(nil).InsertObservationRepeat), ctx, arg)
+}
+
 // InsertObservationUnsited mocks base method.
 func (m *MockQuerier) InsertObservationUnsited(ctx context.Context, arg db.InsertObservationUnsitedParams) (db.InsertObservationUnsitedRow, error) {
 	m.ctrl.T.Helper()
@@ -3700,6 +3714,21 @@ func (m *MockQuerier) ListOrphanPollingTargets(ctx context.Context) ([][]byte, e
 func (mr *MockQuerierMockRecorder) ListOrphanPollingTargets(ctx any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrphanPollingTargets", reflect.TypeOf((*MockQuerier)(nil).ListOrphanPollingTargets), ctx)
+}
+
+// ListPacketRepeats mocks base method.
+func (m *MockQuerier) ListPacketRepeats(ctx context.Context, arg db.ListPacketRepeatsParams) ([]db.ListPacketRepeatsRow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListPacketRepeats", ctx, arg)
+	ret0, _ := ret[0].([]db.ListPacketRepeatsRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListPacketRepeats indicates an expected call of ListPacketRepeats.
+func (mr *MockQuerierMockRecorder) ListPacketRepeats(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListPacketRepeats", reflect.TypeOf((*MockQuerier)(nil).ListPacketRepeats), ctx, arg)
 }
 
 // ListPacketSiteSamples mocks base method.
