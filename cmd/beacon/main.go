@@ -210,7 +210,7 @@ func main() {
 	ingestStore := db.New(pools.Ingest, pools.Ingest, resolved.ClockDriftThreshold, resolved.NodeStaleThreshold, db.WithChannelIDs(channelIDs), db.WithReadModels(readModels), db.WithObservationCounts(obsCounts), db.WithObservationActivity(obsActivity))
 	fillPacing := db.FillPacing{Duty: resolved.FillDuty, MinPause: resolved.FillMinPause, PacketSitesSlice: resolved.FillPacketSitesSlice, CmiBatch: resolved.FillCmiBatch}
 	maintStore := db.New(pools.Maint, pools.Maint, resolved.ClockDriftThreshold, resolved.NodeStaleThreshold, db.WithChannelIDs(channelIDs), db.WithReadModels(readModels), db.WithFillPacing(fillPacing))
-	apiStore := db.NewAPIStore(pools, layout, guard, resolved.ClockDriftThreshold, resolved.NodeStaleThreshold, db.WithReadModels(readModels), db.WithObservationCounts(obsCounts), db.WithObservationActivity(obsActivity))
+	apiStore := db.NewAPIStore(pools, layout, guard, resolved.ClockDriftThreshold, resolved.NodeStaleThreshold, db.WithReadModels(readModels), db.WithObservationCounts(obsCounts), db.WithObservationActivity(obsActivity), db.WithRepeats(resolved.StoreRepeats))
 	if err := maintStore.PreloadChannelIDs(ctx); err != nil {
 		slog.Warn("channel id preload failed; known channels upsert until cached", "component", "startup", "error", err)
 	} else {
@@ -219,6 +219,11 @@ func main() {
 
 	// ── Presence write coalescing ────────────────────────────────────────────
 	// Ingest writes go through the coalescer; reads use the API store.
+	// Repeat hearings bypass the coalescer: they bump no counts and nothing reads them back on the hot path.
+	var repeatStore ingest.RepeatStore
+	if resolved.StoreRepeats {
+		repeatStore = ingestStore
+	}
 	coalescer := presence.New(ingestStore, resolved.PresenceFlushInterval, resolved.PresencePacketTTL)
 	finishPresence := func(context.Context) {}
 	if mode.Coalescer {
@@ -438,6 +443,7 @@ func main() {
 			TelemetryResolution: resolved.TelemetryResolution,
 			Uptimes:             uptimes,
 			AllowedIATAs:        allowedIATAs,
+			Repeats:             repeatStore,
 		},
 		coalescer,
 		h,
@@ -461,6 +467,7 @@ func main() {
 			TelemetryResolution: resolved.TelemetryResolution,
 			Uptimes:             uptimes,
 			AllowedIATAs:        allowedIATAs,
+			Repeats:             repeatStore,
 		},
 		coalescer,
 		h,

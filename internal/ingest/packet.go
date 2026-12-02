@@ -794,8 +794,13 @@ func (w *Worker) handlePacket(ctx context.Context, iata, pubkeyHex string, raw [
 	// Record the path before any more DB work so a broker copy racing through it can't be
 	// streamed as a repeat of this hearing; TRACE reuses Path for per-hop SNR.
 	pathNew := packet.PayloadType() != meshcore.PayloadTypeTrace && w.hub.MarkSent(packetHash[:], id[:], packet.Path)
-	// A duplicate is streamed, never stored, to includeRepeats clients when its path is new.
+	// A duplicate is streamed to includeRepeats clients when its path is new, and stored only when repeats are on.
 	repeat := !inserted && pathNew && w.hub.RepeatsWanted()
+	if !inserted && pathNew && w.cfg.Repeats != nil {
+		if err := w.cfg.Repeats.InsertObservationRepeat(ctx, oParams); err != nil {
+			w.log.Error(fmt.Sprintf("db: insert repeat hearing failed from %s/%s", iata, pubkeyHex), "error", err)
+		}
+	}
 
 	// A hearing of a stored message records its site next, before any other DB work, so region pages see it at
 	// once. When no committed message was found, the group-text side effects add it again after their insert

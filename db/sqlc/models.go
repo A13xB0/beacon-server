@@ -523,6 +523,21 @@ type PacketObservation struct {
 	AirtimeMs         *float32           `json:"airtime_ms"`
 }
 
+type PacketObservationRepeat struct {
+	ID             int64              `json:"id"`
+	PacketHash     []byte             `json:"packet_hash"`
+	ObserverID     uuid.UUID          `json:"observer_id"`
+	Iata           string             `json:"iata"`
+	HeardAt        pgtype.Timestamptz `json:"heard_at"`
+	PathLengthByte int16              `json:"path_length_byte"`
+	HashSize       int16              `json:"hash_size"`
+	HopCount       int16              `json:"hop_count"`
+	PathBytes      []byte             `json:"path_bytes"`
+	Rssi           *int16             `json:"rssi"`
+	Snr            *float32           `json:"snr"`
+	SourceBroker   *string            `json:"source_broker"`
+}
+
 type PacketSite struct {
 	PacketHash   []byte             `json:"packet_hash"`
 	Iata         string             `json:"iata"`
