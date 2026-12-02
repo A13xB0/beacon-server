@@ -249,6 +249,11 @@ func (cr *CachedReader) GetNodeNeighbors(ctx context.Context, nodeID uuid.UUID) 
 	})
 }
 
+// ListRegionScopes implements [api.Reader]. A small table read once per page view: not cached.
+func (cr *CachedReader) ListRegionScopes(ctx context.Context) ([]api.NodeRegionScope, error) {
+	return cr.inner.ListRegionScopes(ctx)
+}
+
 // GetNodeActivity implements [api.Reader]. Its live tail keeps it on the short activity TTL.
 func (cr *CachedReader) GetNodeActivity(ctx context.Context, nodeID uuid.UUID, window time.Duration) (*api.NodeActivity, error) {
 	key := keyNodeActivityPrefix + nodeID.String() + ":" + window.String()

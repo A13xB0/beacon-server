@@ -277,6 +277,8 @@ type Reader interface {
 
 	// GetNodeNeighbors returns the neighbors of a node ordered by most recently seen.
 	GetNodeNeighbors(ctx context.Context, nodeID uuid.UUID) ([]NodeNeighbor, error)
+	// ListRegionScopes returns the region scope each node last reported, from observers' /neighbors reports.
+	ListRegionScopes(ctx context.Context) ([]NodeRegionScope, error)
 
 	// SearchCrossIATARoutes finds routes that cross IATA boundaries between
 	// a source and destination hash; see CrossRouteSearch.

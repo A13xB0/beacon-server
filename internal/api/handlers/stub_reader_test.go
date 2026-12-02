@@ -48,6 +48,7 @@ type stubReader struct {
 	listNodesSorted              func(ctx context.Context, nodeType int16, iatas []string, supportsMultibytePaths, supportsMultibyteTraces, poller *bool, pubkey []byte, pubkeyPrefix, name, scope string, sort api.NodeSort, pageCursor *api.NodeSortCursor, limit int32, includeNeighbors bool) (api.NodePage, error)
 	getNode                      func(ctx context.Context, nodeID uuid.UUID) (*api.Node, error)
 	getNodeNeighbors             func(ctx context.Context, nodeID uuid.UUID) ([]api.NodeNeighbor, error)
+	listRegionScopes             func(ctx context.Context) ([]api.NodeRegionScope, error)
 	getNodeActivity              func(ctx context.Context, nodeID uuid.UUID, window time.Duration) (*api.NodeActivity, error)
 	listNodeObservations         func(ctx context.Context, nodeID uuid.UUID, cursor int64, limit int32) (api.Page[api.PacketObservationSummary], error)
 	searchPacketsByHashPrefix    func(ctx context.Context, lo, hi []byte, payloadTypes, routeTypes []int16, iatas []string, scopes []string, since, until time.Time, cursor int64, limit int32) (api.Page[api.PacketSummary], error)
@@ -272,6 +273,13 @@ func (s stubReader) ListNodesSorted(ctx context.Context, nodeType int16, iatas [
 func (s stubReader) GetNode(ctx context.Context, nodeID uuid.UUID) (*api.Node, error) {
 	if s.getNode != nil {
 		return s.getNode(ctx, nodeID)
+	}
+	return nil, nil
+}
+
+func (s stubReader) ListRegionScopes(ctx context.Context) ([]api.NodeRegionScope, error) {
+	if s.listRegionScopes != nil {
+		return s.listRegionScopes(ctx)
 	}
 	return nil, nil
 }

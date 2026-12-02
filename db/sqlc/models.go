@@ -392,6 +392,7 @@ type NodeNeighbor struct {
 	ObservationCount int64              `json:"observation_count"`
 	Snr              *float32           `json:"snr"`
 	RegionScope      *string            `json:"region_scope"`
+	RegionScopeAt    pgtype.Timestamptz `json:"region_scope_at"`
 }
 
 type NodeShortID struct {
@@ -427,6 +428,7 @@ type Observer struct {
 	RegionScope      *string            `json:"region_scope"`
 	LastIata         *string            `json:"last_iata"`
 	LastIataAt       pgtype.Timestamptz `json:"last_iata_at"`
+	RegionScopeAt    pgtype.Timestamptz `json:"region_scope_at"`
 }
 
 type ObserverBroker struct {
