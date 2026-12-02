@@ -482,6 +482,16 @@ cache:
 #  evidence_window: 168h       # how far back a repeater's zero-hop adverts count as proof an observer hears
 #                              # it; 24h to 720h. Adverts older than packets.retention are gone either way
 #
+#  # Reply decoding: replies a repeater sends to a key whose private half this server holds are decrypted
+#  # from the uploaded packets and stored as trusted readings, credited to the key's observer, else the
+#  # newest observer claiming the repeater under a shared key, else the key. Works with polling off.
+#  reply_keys:                 # e.g. a community polling key whose private half is published
+#  #  - private_key: "<64 hex>"   # Ed25519 seed
+#  #    public_key: "<64 hex>"    # optional, checked against private_key
+#  #    observer_id: ""           # optional owner's public key; empty for a shared key
+#  reply_keys_file: ""         # JSON array of {public_key, private_key, observer_id}, reloaded every minute:
+#                              # observers' own polling keys, kept current by whatever collects them
+#
 #  # Telemetry requests: signed-in users ask for a repeater to be polled. They also need accounts on
 #  # and BEACON_SECRET_KEY in .env (32 random bytes in base64, from: openssl rand -base64 32).
 #  # Losing or changing the key makes the stored guest passwords unreadable.

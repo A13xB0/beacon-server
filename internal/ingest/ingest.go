@@ -250,6 +250,7 @@ type Worker struct {
 	onNodeUpsert     func(ctx context.Context, nodeID uuid.UUID)
 	onObserverUpsert func(ctx context.Context, observerID uuid.UUID)
 	polling          PollingSink // nil when repeater polling is off
+	replies          ReplySink   // nil when no reply keys are configured
 	uptimes          *UptimeTracker
 	now              func() time.Time // tests set it; nil is time.Now
 }
