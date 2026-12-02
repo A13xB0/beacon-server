@@ -475,7 +475,7 @@ func (s *Store) ListRegionScopes(ctx context.Context) ([]api.NodeRegionScope, er
 			ReportedBy:   hex.EncodeToString(r.ReportedBy),
 			Source:       r.Source,
 		}
-		item.Wildcard = len(item.Scopes) == 0
+		item.Wildcard = api.RegionScopeHasWildcard(r.RegionScope)
 		if r.ReportedAt.Valid {
 			item.ReportedAt = r.ReportedAt.Time.UnixMilli()
 		}

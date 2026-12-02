@@ -1427,7 +1427,7 @@ definitions:
           report carried it.
         type: string
       scopes:
-        description: Scopes is RegionScope split into names; empty when Wildcard.
+        description: Scopes is RegionScope split into region names, without "*".
         items:
           type: string
         type: array
@@ -1439,6 +1439,8 @@ definitions:
         - neighbor
         type: string
       wildcard:
+        description: 'Wildcard is true when the list has "*": the node floods unscoped
+          traffic too. "*" alone means no regions.'
         type: boolean
     type: object
   github_com_MeshCore-Beacon_beacon-server_internal_api.NodeSensor:

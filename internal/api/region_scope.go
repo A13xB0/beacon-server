@@ -5,6 +5,16 @@ package api
 
 import "strings"
 
+// RegionScopeHasWildcard reports whether a reported region scope lists "*".
+func RegionScopeHasWildcard(s string) bool {
+	for _, p := range strings.Split(s, ",") {
+		if strings.TrimSpace(p) == "*" {
+			return true
+		}
+	}
+	return false
+}
+
 // SplitRegionScope splits a reported region scope ("sco,ioi,wls") into its names, trimmed, in order, without
 // blanks or repeats. "*" and "" mean no scope set and give an empty list.
 func SplitRegionScope(s string) []string {
