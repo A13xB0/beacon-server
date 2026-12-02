@@ -43,6 +43,7 @@ type Store struct {
 	pollingOff atomic.Bool // see SetPollingEnabled
 
 	obsCounts *obscount.Counts // see WithObservationCounts; nil: the directory reads raw rows
+	repeats   bool             // see WithRepeats; false: GetPacket reads no repeats
 
 	obsActivity *obscount.Activity // see WithObservationActivity; nil: activity reads raw rows
 }

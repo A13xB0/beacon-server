@@ -10430,6 +10430,13 @@ const docTemplate = `{
                     "description": "hex-encoded payload bytes (excludes header and path)",
                     "type": "string"
                 },
+                "repeats": {
+                    "description": "Repeats are later hearings by observers already in observations, each by a path not yet stored for that\nobserver, oldest first and at most MaxPacketRepeats. Present only when packets.store_repeats is on.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_MeshCore-Beacon_beacon-server_internal_api.PacketRepeat"
+                    }
+                },
                 "resolvedRoute": {
                     "description": "trace packets only: resolved intended route",
                     "type": "array",
@@ -10665,6 +10672,43 @@ const docTemplate = `{
                 },
                 "spreadFactor": {
                     "type": "integer"
+                }
+            }
+        },
+        "github_com_MeshCore-Beacon_beacon-server_internal_api.PacketRepeat": {
+            "type": "object",
+            "properties": {
+                "heardAt": {
+                    "description": "epoch ms",
+                    "type": "integer"
+                },
+                "iata": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "observerId": {
+                    "type": "string"
+                },
+                "observerName": {
+                    "type": "string"
+                },
+                "pathBytes": {
+                    "description": "hex, as received",
+                    "type": "string"
+                },
+                "pathLength": {
+                    "$ref": "#/definitions/github_com_MeshCore-Beacon_beacon-server_internal_api.PacketPathLength"
+                },
+                "rssi": {
+                    "type": "integer"
+                },
+                "snr": {
+                    "type": "number"
+                },
+                "sourceBroker": {
+                    "type": "string"
                 }
             }
         },

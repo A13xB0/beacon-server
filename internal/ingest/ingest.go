@@ -87,6 +87,15 @@ type Config struct {
 
 	// Uptimes is shared by the workers of every broker; nil gives the worker its own.
 	Uptimes *UptimeTracker
+
+	// Repeats stores an observer's later hearings of a packet by a new path (packets.store_repeats). Nil keeps
+	// only the first hearing, as before.
+	Repeats RepeatStore
+}
+
+// RepeatStore writes a repeat hearing: one whose (packet, observer) pair already has its observation.
+type RepeatStore interface {
+	InsertObservationRepeat(ctx context.Context, o InsertObservationParams) error
 }
 
 // DefaultTelemetryResolution is how often an observer's status is stored as a telemetry snapshot.

@@ -402,6 +402,11 @@ type Querier interface {
 	// Bumps packets.observation_count and moves the packet's site row forward only for a new row; a duplicate
 	// returns the current count and writes nothing.
 	InsertObservation(ctx context.Context, arg InsertObservationParams) (InsertObservationRow, error)
+	// Copyright 2026 Beacon Contributors
+	// SPDX-License-Identifier: AGPL-3.0-or-later
+	// A later hearing by an observer that already has this packet's observation; a path already stored for the pair
+	// writes nothing.
+	InsertObservationRepeat(ctx context.Context, arg InsertObservationRepeatParams) error
 	// InsertObservation without the site row: the fallback when that statement fails. The caller marks the site
 	// read model untrusted; its reconcile adds the row.
 	InsertObservationUnsited(ctx context.Context, arg InsertObservationUnsitedParams) (InsertObservationUnsitedRow, error)
@@ -554,6 +559,8 @@ type Querier interface {
 	// Targets with an assignment whose candidate is gone. A requested assignment is kept while its observer's claim
 	// accepts requests: it is made before the device lists the target, and the claim rows of an expired claim are gone.
 	ListOrphanPollingTargets(ctx context.Context) ([][]byte, error)
+	// One packet's repeat hearings, oldest first, capped by row_limit.
+	ListPacketRepeats(ctx context.Context, arg ListPacketRepeatsParams) ([]ListPacketRepeatsRow, error)
 	// The sites with the most packets among observations above after_id; the first-time verification pages them.
 	ListPacketSiteSamples(ctx context.Context, arg ListPacketSiteSamplesParams) ([]ListPacketSiteSamplesRow, error)
 	// Returns packets with observations after the given observation ID, ordered oldest first.

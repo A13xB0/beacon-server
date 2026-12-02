@@ -315,6 +315,9 @@ telemetry:
 # Also covers observations and channel messages.
 packets:
   retention: 168h   # 7 days
+  # Keep an observer's later hearings of a packet it already heard, one per new path, and list them as
+  # `repeats` on /packets/{hash}. Off keeps only each observer's first hearing. Costs a row per new path.
+  #store_repeats: false
 
 # Hourly analytics rollups (stats endpoints). Rollups outlive raw packets; this is also the
 # longest window /stats/series and the other historical stats endpoints accept.

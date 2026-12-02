@@ -220,6 +220,7 @@ type ResolvedConfig struct {
 	TelemetryRetention   time.Duration
 	RollupRetention      time.Duration
 	PacketRetention      time.Duration
+	StoreRepeats         bool
 	RouteRetention       time.Duration
 	RouteGrace           time.Duration
 	RouteMinObservations int
@@ -421,6 +422,9 @@ type WebSocketConfig struct {
 type PacketsConfig struct {
 	// Retention covers packets, observations and channel messages. Defaults to 168h.
 	Retention duration `yaml:"retention"`
+	// StoreRepeats keeps an observer's later hearings of a packet it already heard, one per new path, in
+	// packet_observation_repeats; /packets/{hash} lists them as repeats. Default false: only the first is kept.
+	StoreRepeats bool `yaml:"store_repeats"`
 }
 
 // AnalyticsConfig controls hourly rollup retention behaviour.
@@ -826,6 +830,7 @@ func Resolve(cfg *Config) ResolvedConfig {
 		TelemetryRetention:        cfg.Telemetry.Retention.Duration,
 		RollupRetention:           cfg.Analytics.RollupRetention.Duration,
 		PacketRetention:           cfg.Packets.Retention.Duration,
+		StoreRepeats:              cfg.Packets.StoreRepeats,
 		RouteRetention:            cfg.Routes.Retention.Duration,
 		RouteGrace:                cfg.Routes.Grace.Duration,
 		RouteMinObservations:      cfg.Routes.MinObservations,

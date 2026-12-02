@@ -550,6 +550,26 @@ func (s *Store) GetPacket(ctx context.Context, packetHash []byte) (*api.Packet, 
 			p.ResolvedRoute = s.resolveTraceRoute(ctx, &parsed, iatas)
 		}
 	}
+	if !s.repeats {
+		return p, nil
+	}
+	repeats, err := s.q.ListPacketRepeats(ctx, sqlc.ListPacketRepeatsParams{PacketHash: packetHash, RowLimit: api.MaxPacketRepeats})
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range repeats {
+		r := api.PacketRepeat{
+			ID: v.ID, ObserverID: v.ObserverID, ObserverName: v.ObserverName, IATA: v.Iata,
+			HeardAt:    v.HeardAt.Time.UnixMilli(),
+			PathLength: api.PacketPathLength{Raw: fmt.Sprintf("%02x", v.PathLengthByte), HashSize: v.HashSize, HopCount: v.HopCount},
+			PathBytes:  hex.EncodeToString(v.PathBytes),
+		}
+		r.RSSI, r.SNR = storedSignal(v.Rssi, v.Snr)
+		if v.SourceBroker != nil {
+			r.SourceBroker = *v.SourceBroker
+		}
+		p.Repeats = append(p.Repeats, r)
+	}
 	return p, nil
 }
 
@@ -676,4 +696,18 @@ func sortedBrokers(names []string) []string {
 	out := append([]string{}, names...)
 	sort.Strings(out)
 	return out
+}
+
+// WithRepeats has GetPacket list a packet's stored repeat hearings (packets.store_repeats).
+func WithRepeats(on bool) Option {
+	return func(s *Store) { s.repeats = on }
+}
+
+// InsertObservationRepeat stores a later hearing of a packet by an observer that already heard it (ingest.RepeatStore).
+func (s *Store) InsertObservationRepeat(ctx context.Context, o ingest.InsertObservationParams) error {
+	return s.q.InsertObservationRepeat(ctx, sqlc.InsertObservationRepeatParams{
+		PacketHash: o.PacketHash, ObserverID: o.ObserverID, Iata: o.IATA, HeardAt: pgtype.Timestamptz{Time: o.HeardAt, Valid: true},
+		PathLengthByte: int16(o.PathLengthByte), HashSize: int16(o.HashSize), HopCount: int16(o.HopCount),
+		PathBytes: o.PathBytes, Rssi: o.RSSI, Snr: o.SNR, SourceBroker: &o.SourceBroker,
+	})
 }

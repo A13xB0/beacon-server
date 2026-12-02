@@ -196,3 +196,25 @@ func TestHandlePacket_TraceNeverRepeats(t *testing.T) {
 		}
 	}
 }
+
+type recordingRepeats struct{ paths [][]byte }
+
+func (r *recordingRepeats) InsertObservationRepeat(_ context.Context, o InsertObservationParams) error {
+	r.paths = append(r.paths, o.PathBytes)
+	return nil
+}
+
+// With packets.store_repeats on, a duplicate hearing by a new path is stored whether or not any client
+// streams repeats; the first hearing and a path already seen are not.
+func TestHandlePacket_StoresRepeatsWhenConfigured(t *testing.T) {
+	r := newRepeatHarness(t, false)
+	store := &recordingRepeats{}
+	r.w.cfg.Repeats = store
+	r.hear(true, 0x11)
+	r.hear(false, 0x11)
+	r.hear(false, 0x22, 0x11)
+	r.hear(false, 0x22, 0x11)
+	if len(store.paths) != 1 || string(store.paths[0]) != "\x22\x11" {
+		t.Fatalf("stored repeat paths %x, want just 2211", store.paths)
+	}
+}
