@@ -878,6 +878,11 @@ func (w *Worker) handlePacket(ctx context.Context, iata, pubkeyHex string, raw [
 	}
 	w.runCapabilityDetection(ctx, packet.PayloadType(), packet.PathHashSize(), resolvedIDs)
 
+	// A reply heard for the first time may be to a key this server holds. Later hearings carry the same bytes.
+	if isNew && inserted && w.replies != nil && packet.PayloadType() == meshcore.PayloadTypeResponse {
+		w.replies.HandleResponse(ctx, packetHash[:], packet.Payload)
+	}
+
 	if inserted || repeat {
 		if inserted {
 			w.handlePayloadTypeSideEffects(ctx, packet, iata, packetHash[:], radio, scopeID, matchedScope, pubkeyBytes, rxSNR, siteRecorded, !isNew)

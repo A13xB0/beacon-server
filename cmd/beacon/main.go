@@ -43,6 +43,7 @@ import (
 	"github.com/MeshCore-Beacon/beacon-server/internal/planguard"
 	"github.com/MeshCore-Beacon/beacon-server/internal/polling"
 	"github.com/MeshCore-Beacon/beacon-server/internal/presence"
+	"github.com/MeshCore-Beacon/beacon-server/internal/replies"
 	"github.com/MeshCore-Beacon/beacon-server/internal/scopestore"
 	"github.com/MeshCore-Beacon/beacon-server/internal/users"
 
@@ -579,6 +580,26 @@ func main() {
 			// Read-only: only Policy and Owners are asked, so the read-routed API store is enough.
 			guestPolling = polling.NewService(apiStore, resolvedPolling, time.Now, slog.Default())
 		}
+	}
+
+	// Replies to keys this server holds are decoded into readings, with or without polling.
+	if len(cfg.Polling.ReplyKeys) > 0 || cfg.Polling.ReplyKeysFile != "" {
+		var keys []replies.Key
+		for i, k := range cfg.Polling.ReplyKeys {
+			key, err := replies.NewKey(k.PublicKey, k.PrivateKey, k.ObserverID)
+			if err != nil {
+				slog.Error("invalid polling.reply_keys entry", "component", "startup", "index", i, "error", err)
+				os.Exit(1)
+			}
+			keys = append(keys, key)
+		}
+		decoder := replies.New(ingestStore, keys, slog.Default(), nil)
+		if cfg.Polling.ReplyKeysFile != "" {
+			go decoder.WatchFile(ctx, cfg.Polling.ReplyKeysFile, time.Minute)
+		}
+		broker1.SetReplies(decoder)
+		broker2.SetReplies(decoder)
+		slog.Info("reply decoding", "component", "startup", "keys", len(keys), "key_file", cfg.Polling.ReplyKeysFile)
 	}
 
 	// Telemetry requests sit on polling and accounts and seal guest passwords under BEACON_SECRET_KEY.

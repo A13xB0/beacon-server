@@ -2908,6 +2908,21 @@ func (mr *MockQuerierMockRecorder) InsertRepeaterReading(ctx, arg any) *gomock.C
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertRepeaterReading", reflect.TypeOf((*MockQuerier)(nil).InsertRepeaterReading), ctx, arg)
 }
 
+// InsertReplyReading mocks base method.
+func (m *MockQuerier) InsertReplyReading(ctx context.Context, arg db.InsertReplyReadingParams) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InsertReplyReading", ctx, arg)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InsertReplyReading indicates an expected call of InsertReplyReading.
+func (mr *MockQuerierMockRecorder) InsertReplyReading(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InsertReplyReading", reflect.TypeOf((*MockQuerier)(nil).InsertReplyReading), ctx, arg)
+}
+
 // InsertTelemetryRequest mocks base method.
 func (m *MockQuerier) InsertTelemetryRequest(ctx context.Context, arg db.InsertTelemetryRequestParams) error {
 	m.ctrl.T.Helper()
@@ -4166,6 +4181,21 @@ func (mr *MockQuerierMockRecorder) ListRepeaterSources(ctx any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRepeaterSources", reflect.TypeOf((*MockQuerier)(nil).ListRepeaterSources), ctx)
 }
 
+// ListReplyCandidates mocks base method.
+func (m *MockQuerier) ListReplyCandidates(ctx context.Context) ([][]byte, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListReplyCandidates", ctx)
+	ret0, _ := ret[0].([][]byte)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListReplyCandidates indicates an expected call of ListReplyCandidates.
+func (mr *MockQuerierMockRecorder) ListReplyCandidates(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListReplyCandidates", reflect.TypeOf((*MockQuerier)(nil).ListReplyCandidates), ctx)
+}
+
 // ListRequestCandidates mocks base method.
 func (m *MockQuerier) ListRequestCandidates(ctx context.Context, arg db.ListRequestCandidatesParams) ([]db.ListRequestCandidatesRow, error) {
 	m.ctrl.T.Helper()
@@ -5377,6 +5407,21 @@ func (m *MockQuerier) ReplaceRepeaters(ctx context.Context, arg db.ReplaceRepeat
 func (mr *MockQuerierMockRecorder) ReplaceRepeaters(ctx, arg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReplaceRepeaters", reflect.TypeOf((*MockQuerier)(nil).ReplaceRepeaters), ctx, arg)
+}
+
+// ReplyRequester mocks base method.
+func (m *MockQuerier) ReplyRequester(ctx context.Context, arg db.ReplyRequesterParams) ([]byte, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReplyRequester", ctx, arg)
+	ret0, _ := ret[0].([]byte)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReplyRequester indicates an expected call of ReplyRequester.
+func (mr *MockQuerierMockRecorder) ReplyRequester(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReplyRequester", reflect.TypeOf((*MockQuerier)(nil).ReplyRequester), ctx, arg)
 }
 
 // RequestNode mocks base method.

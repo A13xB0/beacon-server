@@ -37,6 +37,19 @@ type PollingConfig struct {
 	ForeignClaims string `yaml:"foreign_claims"`
 	// PublicHost is the host observers reach this server at. Load sets it from DOMAIN; it is not read from YAML.
 	PublicHost string `yaml:"-"`
+	// ReplyKeys are keys whose replies the server decodes itself into readings: a community polling key whose
+	// private half is public, say. Works with polling off.
+	ReplyKeys []ReplyKeyConfig `yaml:"reply_keys"`
+	// ReplyKeysFile is a JSON array of {public_key, private_key, observer_id}, reloaded every minute: observers'
+	// own polling keys, kept up to date by whatever collects them.
+	ReplyKeysFile string `yaml:"reply_keys_file"`
+}
+
+// ReplyKeyConfig is one entry of polling.reply_keys.
+type ReplyKeyConfig struct {
+	PrivateKey string `yaml:"private_key"` // 32-byte Ed25519 seed, hex
+	PublicKey  string `yaml:"public_key"`  // optional; checked against the private key
+	ObserverID string `yaml:"observer_id"` // optional owner; empty for a shared key
 }
 
 // ResolvedPolling is PollingConfig with defaults applied and values parsed.

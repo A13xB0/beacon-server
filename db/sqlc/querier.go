@@ -419,6 +419,8 @@ type Querier interface {
 	// Run under LockPollingObserver. Inserts nothing when this observer stored a reading of the target by the same
 	// method received after recent_after, or budget readings of any target received after budget_after.
 	InsertRepeaterReading(ctx context.Context, arg InsertRepeaterReadingParams) (int64, error)
+	// A reading the server decoded from a reply to a key it holds. Trusted: the MAC proves the target sent it.
+	InsertReplyReading(ctx context.Context, arg InsertReplyReadingParams) (int64, error)
 	InsertTelemetryRequest(ctx context.Context, arg InsertTelemetryRequestParams) error
 	InsertUserAtlasPin(ctx context.Context, arg InsertUserAtlasPinParams) error
 	// An observer that sent status since status_after, as in RequestNode.
@@ -653,6 +655,8 @@ type Querier interface {
 	// Each region with its detail and member IATAs, so clients resolve every region in one call.
 	ListRegions(ctx context.Context) ([]ListRegionsRow, error)
 	ListRepeaterSources(ctx context.Context) ([]MeshmapperRepeaterSource, error)
+	// The keys a reply to a held key can come from: repeaters and room servers.
+	ListReplyCandidates(ctx context.Context) ([][]byte, error)
 	// Observers that could take a requested target: a live claim that accepts requests and zero-hop advert evidence for
 	// the target since first_heard_at (missing signal 0/0 left out). They need not name the target in their claim: a
 	// device learns of a requested target from the owners answer. held counts the requested targets the claim names;
@@ -837,6 +841,8 @@ type Querier interface {
 	// rows is a JSON array of {"key": hex, "data": {...}}; unchanged rows are not rewritten.
 	// fetchedAt comes from the source's checked_at when read.
 	ReplaceRepeaters(ctx context.Context, arg ReplaceRepeatersParams) error
+	// The observer that most recently claimed a target under a shared key, by its claim's receive time.
+	ReplyRequester(ctx context.Context, arg ReplyRequesterParams) ([]byte, error)
 	// An observer counts only while it sends status (status_after): rows are never deleted and a status can be spoofed.
 	RequestNode(ctx context.Context, arg RequestNodeParams) (RequestNodeRow, error)
 	// A request that is fine again can be announced again the next time it needs attention.
