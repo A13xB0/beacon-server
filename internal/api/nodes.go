@@ -35,9 +35,10 @@ type NodeRegionScope struct {
 	NodeTypeName string    `json:"nodeTypeName"`
 	// RegionScope is the scope string as reported: comma-separated region names, "*" for none set.
 	RegionScope string `json:"regionScope" example:"sco,ioi,wls"`
-	// Scopes is RegionScope split into names; empty when Wildcard.
-	Scopes   []string `json:"scopes"`
-	Wildcard bool     `json:"wildcard"`
+	// Scopes is RegionScope split into region names, without "*".
+	Scopes []string `json:"scopes"`
+	// Wildcard is true when the list has "*": the node floods unscoped traffic too. "*" alone means no regions.
+	Wildcard bool `json:"wildcard"`
 	// ReportedAt is when the report was received (epoch ms); 0 for one stored before the time was recorded.
 	ReportedAt int64 `json:"reportedAt"`
 	// ReportedBy is the public key of the observer whose /neighbors report carried it.

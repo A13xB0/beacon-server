@@ -39,11 +39,11 @@ INSERT INTO observers(id,public_key,display_name) VALUES
 	mustExec(t, ctx, tx, `UPDATE node_neighbors SET region_scope_at = now() - interval '1 hour' WHERE neighbor_id = '00000000-0000-0000-0000-000000000003'`)
 	edge(2, 3, str("sco"))
 	edge(1, 3, nil)
-	// 4 answered "*" (no scope); 5 never answered.
+	// 4 answered "*" (no named region); 5 never answered.
 	edge(1, 4, str("*"))
 	edge(1, 5, nil)
 	// Observer 2's own scope.
-	if err := q.UpdateObserverRegionScope(ctx, sqlc.UpdateObserverRegionScopeParams{ID: uuid.MustParse("00000000-0000-0000-0000-000000000102"), RegionScope: str("sco,gla")}); err != nil {
+	if err := q.UpdateObserverRegionScope(ctx, sqlc.UpdateObserverRegionScopeParams{ID: uuid.MustParse("00000000-0000-0000-0000-000000000102"), RegionScope: str("sco,gla,*")}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -64,12 +64,15 @@ INSERT INTO observers(id,public_key,display_name) VALUES
 		if it.PublicKey == "04" && (!it.Wildcard || len(it.Scopes) != 0) {
 			t.Errorf("node 04: wildcard %v scopes %q, want wildcard and no scopes", it.Wildcard, it.Scopes)
 		}
+		if it.PublicKey == "02" && (len(it.Scopes) != 2 || !it.Wildcard) {
+			t.Errorf("node 02: scopes %q wildcard %v, want two regions and the wildcard", it.Scopes, it.Wildcard)
+		}
 		if it.PublicKey == "03" && (len(it.Scopes) != 1 || it.Scopes[0] != "sco" || it.Wildcard) {
 			t.Errorf("node 03: scopes %q wildcard %v", it.Scopes, it.Wildcard)
 		}
 	}
 	want := map[string]string{
-		"02": "self sco,gla by 02",
+		"02": "self sco,gla,* by 02",
 		"03": "neighbor sco by 02",
 		"04": "neighbor * by 01",
 	}

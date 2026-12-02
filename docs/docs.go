@@ -9700,7 +9700,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "scopes": {
-                    "description": "Scopes is RegionScope split into names; empty when Wildcard.",
+                    "description": "Scopes is RegionScope split into region names, without \"*\".",
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -9715,6 +9715,7 @@ const docTemplate = `{
                     ]
                 },
                 "wildcard": {
+                    "description": "Wildcard is true when the list has \"*\": the node floods unscoped traffic too. \"*\" alone means no regions.",
                     "type": "boolean"
                 }
             }
