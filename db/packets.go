@@ -205,6 +205,7 @@ func (s *Store) packetSummaries(ctx context.Context, rows []packetRow) []api.Pac
 			item.LatestObserver.PathLength, item.LatestObserver.PathBytes = buildLatestObserverPath(
 				&v.LatestObserverPathLengthByte, &v.LatestObserverHashSize, &v.LatestObserverHopCount, v.LatestObserverPathBytes,
 			)
+			item.LatestObserver.Size = api.FrameSize(v.RouteType, len(v.LatestObserverPathBytes), len(v.RawPayload))
 		}
 		items = append(items, item)
 		lookups = append(lookups, lookup)
@@ -278,6 +279,7 @@ func (s *Store) SearchPacketsByHashPrefix(ctx context.Context, lo, hi []byte, pa
 			item.LatestObserver.PathLength, item.LatestObserver.PathBytes = buildLatestObserverPath(
 				&v.LatestObserverPathLengthByte, &v.LatestObserverHashSize, &v.LatestObserverHopCount, v.LatestObserverPathBytes,
 			)
+			item.LatestObserver.Size = api.FrameSize(v.RouteType, len(v.LatestObserverPathBytes), len(v.RawPayload))
 		}
 		items = append(items, item)
 		lookups = append(lookups, lookup)
@@ -337,6 +339,7 @@ func (s *Store) ListPacketsAfterID(ctx context.Context, afterObservationID int64
 			item.LatestObserver.PathLength, item.LatestObserver.PathBytes = buildLatestObserverPath(
 				&v.LatestObserverPathLengthByte, &v.LatestObserverHashSize, &v.LatestObserverHopCount, v.LatestObserverPathBytes,
 			)
+			item.LatestObserver.Size = api.FrameSize(v.RouteType, len(v.LatestObserverPathBytes), len(v.RawPayload))
 		}
 		items = append(items, item)
 		lookups = append(lookups, lookup)
@@ -477,6 +480,8 @@ func (s *Store) GetPacket(ctx context.Context, packetHash []byte) (*api.Packet, 
 			},
 		}
 		obs.RSSI, obs.SNR = storedSignal(v.Rssi, v.Snr)
+		// Sized before a TRACE swaps its path for the payload's hop hashes: the wire path is what was received.
+		obs.Size = api.FrameSize(row.RouteType, len(v.PathBytes), len(row.RawPayload))
 		if v.SourceBroker != nil {
 			obs.SourceBroker = *v.SourceBroker
 		}

@@ -25,6 +25,19 @@ type PacketLatestObserver struct {
 	ResolvedPath        []ResolvedHop     `json:"resolvedPath,omitempty"`
 	ResolvedSource      *ResolvedHop      `json:"resolvedSource,omitempty"`
 	ResolvedDestination *ResolvedHop      `json:"resolvedDestination,omitempty"`
+	// Size is the frame length in bytes as this observer received it (see FrameSize).
+	Size int `json:"size"`
+}
+
+// FrameSize is the on-air length of a MeshCore frame: the header byte, the four transport-code bytes on a
+// transport route (0 or 3), the path-length byte, the path as received and the payload. The path grows as a
+// flood is relayed, so the same packet has a different size at each observer.
+func FrameSize(routeType int16, pathLen, payloadLen int) int {
+	n := 1 + 1 + pathLen + payloadLen
+	if routeType == 0 || routeType == 3 {
+		n += 4
+	}
+	return n
 }
 
 // PacketPage adds the exact cursor while keeping the numeric one for older clients.
@@ -85,6 +98,8 @@ type PacketObservationDetail struct {
 	// ResolveExactNode for how each is built.
 	ResolvedSource      *ResolvedHop `json:"resolvedSource,omitempty"`
 	ResolvedDestination *ResolvedHop `json:"resolvedDestination,omitempty"`
+	// Size is the frame length in bytes as this observer received it (see FrameSize).
+	Size int `json:"size"`
 }
 
 // PacketRadio holds the radio settings copied from the observer at observation time.
