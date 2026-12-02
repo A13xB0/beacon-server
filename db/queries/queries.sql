@@ -649,6 +649,61 @@ LEFT JOIN observers o ON o.id = po.observer_id
 LEFT JOIN transport_scopes ts ON ts.id = p.scope_id
 ORDER BY pg.k DESC, pg.packet_hash DESC;
 
+-- name: ListPacketsByObserver :many
+-- The packets one observer heard, newest hearing first, keyed by that hearing's (heard_at, packet_hash). The
+-- latest_observer_* columns are this observer's own hearing, so the path is the one it received.
+WITH page AS MATERIALIZED (
+  SELECT po.id, po.packet_hash, po.heard_at AS k
+  FROM packet_observations po
+  JOIN packets p ON p.packet_hash = po.packet_hash
+  WHERE po.observer_id = @observer_id::uuid
+    AND (po.heard_at, po.packet_hash) < (@cursor_ts::timestamptz, @cursor_hash::bytea)
+    AND po.heard_at >= @since_ts::timestamptz AND po.heard_at <= @until_ts::timestamptz
+    AND p.payload_type = ANY(@payload_types::smallint[])
+    AND p.route_type = ANY(@route_types::smallint[])
+    AND (COALESCE(cardinality(@scope_names::text[]), 0) = 0
+         OR p.scope_id IN (SELECT ts.id FROM transport_scopes ts WHERE ts.name = ANY(@scope_names::text[])))
+  ORDER BY po.heard_at DESC, po.packet_hash DESC
+  LIMIT @page_limit
+)
+SELECT
+  p.packet_hash,
+  p.payload_type,
+  COALESCE(CASE
+    WHEN p.payload_type = 4 AND jsonb_typeof(p.parsed_payload #> '{appData,name}') = 'string'
+      THEN p.parsed_payload #>> '{appData,name}'
+    WHEN p.payload_type = 3 AND p.parsed_payload ->> 'type' = 'ACK'
+      AND jsonb_typeof(p.parsed_payload -> 'checksum') = 'string'
+      AND p.parsed_payload ->> 'checksum' ~ '^[0-9a-fA-F]{8}$'
+      THEN 'ACK ' || lower(p.parsed_payload ->> 'checksum')
+    WHEN p.payload_type = 9 AND p.parsed_payload ->> 'type' IN ('TRACE', 'PING')
+      AND jsonb_typeof(p.parsed_payload -> 'traceTag') = 'string'
+      AND p.parsed_payload ->> 'traceTag' ~ '^[0-9a-fA-F]{8}$'
+      THEN (p.parsed_payload ->> 'type') || ' ' || lower(p.parsed_payload ->> 'traceTag')
+    END, '')::text AS summary,
+  p.route_type,
+  p.first_heard_at,
+  p.last_heard_at,
+  p.scope_id,
+  ts.name AS scope_name,
+  p.observation_count AS observation_count,
+  po.observer_id AS latest_observer_id,
+  o.display_name AS latest_observer_name,
+  po.iata AS latest_observer_iata,
+  po.path_length_byte AS latest_observer_path_length_byte,
+  po.hash_size AS latest_observer_hash_size,
+  po.hop_count AS latest_observer_hop_count,
+  po.path_bytes AS latest_observer_path_bytes,
+  p.raw_payload,
+  p.origin_pubkey,
+  pg.k AS heard_at
+FROM page pg
+JOIN packets p ON p.packet_hash = pg.packet_hash
+JOIN packet_observations po ON po.id = pg.id
+LEFT JOIN observers o ON o.id = po.observer_id
+LEFT JOIN transport_scopes ts ON ts.id = p.scope_id
+ORDER BY pg.k DESC, pg.packet_hash DESC;
+
 -- name: ListPacketsByScopes :many
 -- One range per named scope; a zero-hit scope costs a single index probe.
 WITH page AS MATERIALIZED (

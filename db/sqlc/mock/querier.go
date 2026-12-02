@@ -3747,6 +3747,21 @@ func (mr *MockQuerierMockRecorder) ListPacketsByIATAs(ctx, arg any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListPacketsByIATAs", reflect.TypeOf((*MockQuerier)(nil).ListPacketsByIATAs), ctx, arg)
 }
 
+// ListPacketsByObserver mocks base method.
+func (m *MockQuerier) ListPacketsByObserver(ctx context.Context, arg db.ListPacketsByObserverParams) ([]db.ListPacketsByObserverRow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListPacketsByObserver", ctx, arg)
+	ret0, _ := ret[0].([]db.ListPacketsByObserverRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListPacketsByObserver indicates an expected call of ListPacketsByObserver.
+func (mr *MockQuerierMockRecorder) ListPacketsByObserver(ctx, arg any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListPacketsByObserver", reflect.TypeOf((*MockQuerier)(nil).ListPacketsByObserver), ctx, arg)
+}
+
 // ListPacketsByScopes mocks base method.
 func (m *MockQuerier) ListPacketsByScopes(ctx context.Context, arg db.ListPacketsByScopesParams) ([]db.ListPacketsByScopesRow, error) {
 	m.ctrl.T.Helper()

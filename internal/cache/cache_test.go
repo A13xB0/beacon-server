@@ -240,6 +240,10 @@ func (s *stubReader) SearchPacketsByHashPrefix(_ context.Context, _, _ []byte, _
 	return api.Page[api.PacketSummary]{}, nil
 }
 
+func (s *stubReader) ListObserverPackets(_ context.Context, _ uuid.UUID, _, _ []int16, _ []string, _, _ time.Time, _ int64, _ *api.PacketCursor, _ int32) (api.PacketPage, error) {
+	return api.PacketPage{}, nil
+}
+
 func (s *stubReader) ListPackets(_ context.Context, _, _ []int16, _ []string, _ []string, _, _ time.Time, _ int64, _ *api.PacketCursor, _ int32) (api.PacketPage, error) {
 	return api.PacketPage{}, nil
 }
