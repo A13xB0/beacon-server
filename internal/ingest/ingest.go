@@ -330,10 +330,12 @@ func (w *Worker) Start(ctx context.Context) {
 		SetConnectRetryInterval(5 * time.Second).
 		SetOnConnectHandler(func(c mqtt.Client) {
 			w.log.Info("connected")
+			w.brokerEvent("connect")
 			w.subscribe(c, queue)
 		}).
 		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
 			w.log.Warn("connection lost, will reconnect", "error", err)
+			w.brokerEvent("disconnect")
 		})
 
 	client := mqtt.NewClient(opts)
@@ -386,6 +388,7 @@ func (w *Worker) subscribe(client mqtt.Client, queue *messageQueue) {
 	// meshcore/{IATA}/{pubkey}/status
 	// We do NOT subscribe to /internal (Role 2 access).
 	tok := client.Subscribe("meshcore/#", 1, func(_ mqtt.Client, msg mqtt.Message) {
+		w.countMessage(msg.Topic())
 		queue.enqueue(msg)
 	})
 	if tok.Wait() && tok.Error() != nil {

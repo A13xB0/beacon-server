@@ -87,6 +87,7 @@ func (w *Worker) runV5(ctx context.Context, queue *messageQueue, reportDrops fun
 		ConnectPassword:               []byte(w.cfg.Password),
 		OnConnectionUp: func(cm *autopaho.ConnectionManager, _ *paho.Connack) {
 			w.log.Info("connected", "protocol", "mqtt5")
+			w.brokerEvent("connect")
 			conn := w.v5.begin()
 			// The handler must not block, and a subscribe waits for its answer.
 			go func() {
@@ -102,6 +103,7 @@ func (w *Worker) runV5(ctx context.Context, queue *messageQueue, reportDrops fun
 		OnConnectionDown: func() bool {
 			w.v5.end()
 			w.log.Warn("connection lost, will reconnect")
+			w.brokerEvent("disconnect")
 			return true
 		},
 		OnConnectError: func(err error) {
@@ -127,6 +129,7 @@ func (w *Worker) runV5(ctx context.Context, queue *messageQueue, reportDrops fun
 							}
 						})
 					}
+					w.countMessage(m.topic)
 					queue.enqueue(m)
 					return true, nil
 				},
