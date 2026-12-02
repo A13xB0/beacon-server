@@ -251,7 +251,7 @@ func TestGetNode_OK(t *testing.T) {
 	r := chi.NewRouter()
 	r.Get("/nodes/{nodeId}", getNode(stubReader{
 		getNode: func(_ context.Context, id uuid.UUID) (*api.Node, error) {
-			return &api.Node{NodeSummary: api.NodeSummary{ID: id, LastSeen: 1792442625019}, FirstSeen: 1792442600000}, nil
+			return &api.Node{NodeSummary: api.NodeSummary{ID: id, FirstSeen: 1792442600000, LastSeen: 1792442625019}}, nil
 		},
 	}))
 	req := httptest.NewRequest(http.MethodGet, "/nodes/"+nodeID.String(), nil)

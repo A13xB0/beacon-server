@@ -197,7 +197,7 @@ func (s *Store) ListNodesSorted(ctx context.Context, nodeType int16, iatas []str
 	for _, v := range rows {
 		items = append(items, s.nodeSummary(sqlc.ListNodesRow{
 			ID: v.ID, PublicKey: v.PublicKey, NodeType: v.NodeType, Name: v.Name, Latitude: v.Latitude,
-			Longitude: v.Longitude, LastSeen: v.LastSeen, RadioFreqMhz: v.RadioFreqMhz, RadioSf: v.RadioSf,
+			Longitude: v.Longitude, FirstSeen: v.FirstSeen, LastSeen: v.LastSeen, RadioFreqMhz: v.RadioFreqMhz, RadioSf: v.RadioSf,
 			RadioBwKhz: v.RadioBwKhz, DefaultScopeName: v.DefaultScopeName, Iatas: v.Iatas, IsObserver: v.IsObserver, IsPoller: v.IsPoller, IsForeignPoller: v.IsForeignPoller, IsLocalPoller: v.IsLocalPoller,
 			ObserverID: v.ObserverID, KnownNeighborCount: v.KnownNeighborCount, NeighborIds: v.NeighborIds,
 		}))
@@ -229,6 +229,7 @@ func (s *Store) nodeSummary(v sqlc.ListNodesRow) api.NodeSummary {
 		DefaultScope:       v.DefaultScopeName,
 		KnownNeighborCount: v.KnownNeighborCount,
 		NeighborIDs:        v.NeighborIds,
+		FirstSeen:          v.FirstSeen.Time.UnixMilli(),
 		LastSeen:           v.LastSeen.Time.UnixMilli(),
 		Stale:              v.LastSeen.Valid && v.LastSeen.Time.Before(time.Now().Add(-s.staleThreshold)),
 	}
@@ -266,6 +267,7 @@ func (s *Store) GetNode(ctx context.Context, nodeID uuid.UUID) (*api.Node, error
 			ObserverID:         nullableUUID(row.ObserverID),
 			DefaultScope:       row.DefaultScopeName,
 			KnownNeighborCount: row.KnownNeighborCount,
+			FirstSeen:          row.FirstSeen.Time.UnixMilli(),
 			LastSeen:           row.LastSeen.Time.UnixMilli(),
 			Stale:              row.LastSeen.Valid && row.LastSeen.Time.Before(time.Now().Add(-s.staleThreshold)),
 		},
@@ -273,7 +275,6 @@ func (s *Store) GetNode(ctx context.Context, nodeID uuid.UUID) (*api.Node, error
 		SupportsMultibytePaths:  row.SupportsMultibytePaths,
 		SupportsMultibyteTraces: row.SupportsMultibyteTraces,
 		MinFirmwareVersion:      row.MinFirmwareVersion,
-		FirstSeen:               row.FirstSeen.Time.UnixMilli(),
 		Metadata:                row.Metadata,
 	}
 	neighbors, err := s.GetNodeNeighbors(ctx, nodeID)
