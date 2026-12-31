@@ -104,10 +104,17 @@ func TestManualScopeWinsTransportCodeCollision(t *testing.T) {
 			t.Fatalf("manual match lost to imported collision: %v", got)
 		}
 	}
-	imported.IATAs = nil
-	for _, entries := range [][]scopestore.Entry{{manual, imported}, {imported, manual}} {
-		if got := matchTransportScope(entries, "YOW", 4, payload, 37018); got == nil || *got != entries[0].Name {
-			t.Fatalf("manual-only first-match behavior changed: %v", got)
+}
+
+func TestManualScopeCollisionStaysUnnamed(t *testing.T) {
+	payload := []byte{0xde, 0xad, 0xbe, 0xef}
+	a, b := scopestore.FromName("collision-320"), scopestore.FromName("collision-322")
+	for _, entries := range [][]scopestore.Entry{{a, b}, {b, a}} {
+		if got := matchTransportScope(entries, "YOW", 4, payload, 37018); got != nil {
+			t.Fatalf("two manual scopes fit, but it was named %s", *got)
 		}
+	}
+	if got := matchTransportScope([]scopestore.Entry{a}, "YOW", 4, payload, 37018); got == nil || *got != a.Name {
+		t.Fatalf("only one scope fits, so it should be named: %v", got)
 	}
 }

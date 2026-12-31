@@ -932,10 +932,10 @@ func (w *Worker) handlePacket(ctx context.Context, iata, pubkeyHex string, raw [
 	}
 }
 
-// matchTransportScope preserves manual precedence; imported collisions remain unresolved.
+// matchTransportScope names the scope a packet was sent on. A code is only 16 bits, so two scopes can
+// fit the same packet: a single manual match beats imported ones, and any other tie is left unnamed.
 func matchTransportScope(entries []scopestore.Entry, iata string, payloadType uint8, payload []byte, code uint16) *string {
-	var matched *string
-	ambiguous := false
+	var manual, imported []string
 	for _, entry := range entries {
 		if entry.IATAs != nil && !slices.Contains(entry.IATAs, iata) {
 			continue
@@ -943,19 +943,19 @@ func matchTransportScope(entries []scopestore.Entry, iata string, payloadType ui
 		if computeTransportCode(entry.TransportKey, payloadType, payload) != code {
 			continue
 		}
-		name := entry.Name
 		if entry.IATAs == nil {
-			return &name
+			manual = append(manual, entry.Name)
+		} else if !slices.Contains(imported, entry.Name) {
+			imported = append(imported, entry.Name)
 		}
-		if matched != nil && *matched != name {
-			ambiguous = true
-		}
-		matched = &name
 	}
-	if ambiguous {
-		return nil
+	switch {
+	case len(manual) == 1:
+		return &manual[0]
+	case len(manual) == 0 && len(imported) == 1:
+		return &imported[0]
 	}
-	return matched
+	return nil
 }
 
 // computeTransportCode derives transport_code_1 from a transport key and packet payload.
